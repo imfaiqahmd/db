@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Last trains Germany</title>
+<meta name="claude:search" content="Interactive night map of Germany's railways that goes dark as each line's last train passes. Drag a timeline from 21:00 to 04:00, watch trains move along the tracks, sort lines by which ends first, tap a station for its last departures, or click a train to ride along in a 3D night scene. Dark tilted 3D map with glowing lines; a last train map or letzter Zug atlas.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#080a0f;--panel:#10141ce8;--line:#262d3a;--ink:#f2f4f8;--mute:#9aa5b8;--hot:#ff5a4f;--num:'Barlow Semi Condensed','Barlow',sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;padding:0;text-align:start}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#map{position:fixed;inset:0;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#map.drag{cursor:grabbing}#map canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#tip{position:absolute;pointer-events:none;background:#fff;color:#10141c;border-radius:6px;padding:4px 9px;font-weight:600;font-size:14px;white-space:nowrap;transform:translate(-50%,calc(-100% - 14px))}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:var(--mute);pointer-events:none;text-align:center;padding:20px}
+</style>
+<div id="map" aria-label="Map of Germany's railway lines at night"><canvas id="base"></canvas><canvas id="gl"></canvas><canvas id="lab"></canvas><div id="tip" hidden></div></div>
+<div id="load" role="status">Loading tonight's timetable…</div>
+<style>
+#side{position:fixed;left:0;top:0;bottom:0;width:336px;background:#0c1017;border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;z-index:3}
+#side header{padding:20px 20px 0;display:grid;gap:14px}
+h1{font-size:26px;line-height:1.05;font-weight:600;margin:0;letter-spacing:-.01em}
+#q{width:100%;height:44px;background:#171d28;border:0;border-radius:8px;padding:0 14px}
+#q::placeholder{color:var(--mute)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:#171d28;border-radius:8px;overflow:hidden}
+.seg button{height:44px;text-align:center;font-size:14.5px;font-weight:600;border-bottom:3px solid var(--c)}
+.seg [aria-pressed=false]{color:var(--mute);border-color:#2a3342;font-weight:500}
+.sorts{display:flex;align-items:center;justify-content:space-between;color:var(--mute);font-size:14.5px;border-bottom:1px solid var(--line);margin:0 -20px;padding:0 20px 4px}
+#sort{display:flex;gap:16px}#sort button{height:44px;font-weight:500;color:var(--mute)}#sort [aria-pressed=true]{color:#fff;box-shadow:inset 0 -2px #fff}
+#list{overflow-y:auto;flex:1;padding:0 0 12px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#38425a transparent}
+.row{position:relative;display:grid;grid-template-columns:62px 1fr auto;gap:12px;align-items:center;width:100%;min-height:58px;padding:8px 20px}
+.row:hover{background:#151b26}
+.bdg{font:600 13.5px/1 var(--num);background:var(--c);color:#0b0d12;border-radius:20px;padding:6px 2px;text-align:center;white-space:nowrap;overflow:hidden}
+.rt{font-size:15px;line-height:1.22;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.pb{position:absolute;left:94px;right:20px;bottom:0;height:2px;background:#1c2431}.pb i{display:block;height:2px;background:var(--c)}
+.tm{text-align:end;font:600 20px/1.05 var(--num);font-variant-numeric:tabular-nums}
+.tm small{display:block;font:500 13px/1.35 Barlow,sans-serif;color:var(--mute)}.tm .hot{color:#ff8a80}
+.off{opacity:.45}
+.hd{padding:6px 20px 14px}.hd h2{font-size:26px;line-height:1.08;margin:4px 0 6px;font-weight:600}.hd p{margin:0;color:var(--mute);font-size:15px}
+.back{height:44px;color:var(--mute);font-weight:500}
+.go{height:44px;padding:0 18px;border-radius:22px;background:#f2f4f8;color:#10141c;font-weight:600;margin-top:12px}
+.more{width:100%;height:48px;text-align:center;color:var(--mute);font-weight:500}
+.note{color:var(--mute);font-size:14.5px;padding:12px 20px 6px;margin:0}
+#list ol{list-style:none;margin:0;padding:0}
+#list ol .row{grid-template-columns:58px 14px 1fr;min-height:44px;gap:10px}#list ol .tm{text-align:start;font-size:17px}
+#list ol i{width:10px;height:10px;border-radius:50%;background:#0c1017;border:2px solid var(--c);justify-self:center;position:relative;z-index:1}
+#list ol .row::before{content:"";position:absolute;left:94px;top:0;bottom:0;width:2px;background:var(--c)}#list ol li:first-child .row::before{top:50%}#list ol li:last-child .row::before{bottom:50%}
+#list ol .off{opacity:1}#list ol .off :is(.tm,.rt){opacity:.45}#list ol .off i{background:var(--c)}
+#open{display:none}
+@media(max-width:1000px) and (min-width:701px){#side{width:300px}#side header{padding-inline:16px}.sorts{margin-inline:-16px;padding-inline:16px}.row{padding-inline:16px;gap:10px}.hd,.note{padding-inline:16px}.pb{left:88px;right:16px}#list ol .row::before{left:90px}}
+@media(max-width:700px){
+#side{right:0;width:auto;bottom:auto;border:0;border-bottom:1px solid var(--line);max-height:calc(100dvh - 158px)}
+#side header{padding:0 16px;gap:10px}h1{font-size:20px;line-height:52px}.sorts{margin:0 -16px;padding:0 16px}
+#open{display:block;position:absolute;right:6px;top:4px;height:44px;padding:0 12px;font-weight:600}
+#side:not(.open) :is(#list,.seg,.sorts,#q){display:none}#side.open~:is(#zoom,#ab){display:none}
+}
+</style>
+<aside id="side" aria-label="Lines and stations">
+<header>
+<h1>Last trains Germany</h1><button id="open" aria-expanded="false">Lines</button>
+<input id="q" type="search" placeholder="Search a station or line" aria-label="Search a station or line" autocomplete="off">
+<div class="seg" id="types" aria-label="Train types shown"></div>
+<div class="sorts" id="sorts"><span><b id="kl" style="color:#fff">–</b> lines left</span><div id="sort"><button data-s="0" aria-pressed="true">Ends first</button><button data-s="1" aria-pressed="false">Runs latest</button></div></div>
+</header>
+<div id="list" tabindex="-1"></div>
+</aside>
+<style>
+#bar{position:fixed;left:336px;right:0;bottom:0;height:118px;background:#0c1017;border-top:1px solid var(--line);display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:18px;align-items:center;padding:0 22px;z-index:2}
+#play{width:52px;height:52px;border-radius:50%;background:#f2f4f8;display:grid;place-items:center}#play svg{width:22px;height:22px;fill:#10141c}
+#clock{font:600 46px/1 var(--num);font-variant-numeric:tabular-nums;width:112px}
+#mode{font-size:14px;color:var(--mute);white-space:nowrap}
+.tl{position:relative;height:96px;--x:50%}
+.cap{position:absolute;left:0;top:2px;font-size:14px;color:var(--mute);white-space:nowrap}
+.tl svg{position:absolute;left:0;top:24px;width:100%;height:44px;overflow:visible}
+.rl{position:absolute;left:0;right:0;top:68px;height:3px;background:#2c3546;border-radius:2px}.rl i{position:absolute;inset:0 auto 0 0;width:var(--x);background:#f2f4f8;border-radius:2px}
+.tk span{position:absolute;top:76px;transform:translateX(-50%);font:500 14px/18px var(--num);color:var(--mute)}.tk span::before{content:"";position:absolute;left:50%;top:-11px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:#0c1017;border:2px solid #8b96aa}
+.tk span:first-child{transform:none}.tk span:first-child::before{left:3.5px}.tk span:last-child{transform:translateX(-100%)}.tk span:last-child::before{left:calc(100% - 3.5px)}
+#hd_{position:absolute;left:var(--x);top:24px;height:45px;width:0;border-left:1px solid #fff9;pointer-events:none}#hd_::after{content:"";position:absolute;left:-9px;bottom:-8px;width:17px;height:17px;border-radius:50%;background:#0c1017;border:4px solid var(--hot)}
+#bub{position:absolute;left:clamp(54px,var(--x),calc(100% - 54px));top:-3px;transform:translateX(-50%);background:#f2f4f8;color:#10141c;border-radius:5px;padding:2px 9px;font:600 15px/22px var(--num);white-space:nowrap;pointer-events:none}
+#tr{position:absolute;left:-10px;width:calc(100% + 20px);top:22px;height:58px;margin:0;opacity:0;cursor:ew-resize}
+#tr:focus-visible~#hd_::after{outline:2px solid #fff;outline-offset:2px}
+.ctl{display:flex;gap:4px}.ctl button{height:44px;border-radius:8px;padding:0 12px;font-weight:600;white-space:nowrap;color:var(--mute)}.ctl button:hover{color:#fff}
+#now[aria-pressed=true]{color:#ff8a80}
+#zoom{position:fixed;right:16px;bottom:136px;display:grid;background:#0c1017;border-radius:10px;overflow:hidden}
+#zoom button{width:44px;height:44px;text-align:center;font-weight:600;font-size:15px}#zoom button:hover{background:#1b2230}
+#ab{position:fixed;right:16px;top:12px;height:44px;font-size:14.5px;font-weight:500;color:#c9d0dd;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#5a667c}
+#ride{position:fixed;left:336px;right:0;top:0;bottom:118px;background:#0b1222;z-index:2;overflow:hidden}
+#rc{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.rh{position:absolute;left:24px;right:76px;top:20px;pointer-events:none;text-shadow:0 1px 12px #0b1222}
+.rh .bdg{display:inline-block;padding:7px 14px;font-size:16px;text-shadow:none}.rh h2{font-size:36px;line-height:1.05;margin:10px 0 6px;font-weight:600}.rh p{margin:0;font-size:17px;color:#d5dcea}
+#rx{position:absolute;right:16px;top:16px;width:48px;height:48px;border-radius:50%;background:#0c1017;display:grid;place-items:center;font-size:24px;line-height:1}
+.rv{position:absolute;left:24px;bottom:20px;display:flex;background:#0c1017;border-radius:8px;overflow:hidden}.rv button{height:44px;padding:0 15px;font-weight:600;font-size:15px;color:var(--mute)}.rv [aria-pressed=true]{background:#f2f4f8;color:#10141c}
+#rk{position:absolute;right:24px;bottom:16px;text-align:end;font-size:14px;color:#c9d0dd;text-shadow:0 1px 8px #0b1222}#rk b{display:block;font:600 40px/1 var(--num);color:#fff;font-variant-numeric:tabular-nums}
+#rl{position:absolute;inset:0;display:grid;place-items:center;color:#c9d0dd;padding:24px;text-align:center;pointer-events:none}
+dialog{max-width:540px;width:calc(100% - 32px);background:#141925;color:var(--ink);border:0;border-radius:12px;padding:24px}dialog::backdrop{background:#05070bb0}
+dialog h2{margin:0 0 8px;font-size:22px}dialog p{margin:0 0 12px;color:#c9d0dd}dialog a{color:#fff}dialog button{height:44px;padding:0 18px;border-radius:22px;background:#f2f4f8;color:#10141c;font-weight:600}
+@media(max-width:1000px) and (min-width:701px){#bar,#ride{left:300px}#bar{gap:12px;padding:0 14px}#clock{font-size:36px;width:88px}.ctl{display:grid;gap:0}#play{width:46px;height:46px}.tk span:nth-child(even){font-size:0}}
+@media(max-width:700px){
+#bar{left:0;height:158px;grid-template-columns:auto 1fr auto;gap:2px 12px;padding:8px 16px 6px}#play{width:46px;height:46px}#clock{font-size:34px;width:auto}#clock+#mode{font-size:14px}#bar>div:nth-child(2){display:flex;align-items:baseline;gap:8px}.tl{grid-column:1/-1;grid-row:2}.ctl button{padding:0 9px}
+.tk span:nth-child(even){font-size:0}#zoom{bottom:174px;right:10px}#zoom .d{display:none}#ab{top:58px;right:16px}
+#ride{left:0;bottom:158px;z-index:4}.rh{left:16px;top:14px}.rh h2{font-size:27px}.rh p{font-size:16px}.rv{left:16px;bottom:14px}.rv button{padding:0 10px;font-size:14px}#rk{right:16px;bottom:66px}#rk b{font-size:32px}
+}
+</style>
+<button id="ab">Planned times, not live</button>
+<div id="zoom"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="tilt" aria-label="Switch between tilted and flat map">3D</button><button id="home" class="d" aria-label="Show all of Germany">All</button></div>
+<section id="ride" aria-label="3D train view" hidden><canvas id="rc" aria-label="3D model of the train, drag to look around"></canvas><div id="rl" role="status">Rolling out the train…</div>
+<div class="rh"><span class="bdg" id="rb"></span><h2 id="rd"></h2><p id="rn"></p></div><div id="rk"><b id="rs"></b>km/h, estimated</div>
+<div class="rv" id="rv" aria-label="Camera"><button data-v="corner" aria-pressed="true">Front</button><button data-v="side" aria-pressed="false">Side</button><button data-v="above" aria-pressed="false">Above</button><button data-v="cab" aria-pressed="false">Driver</button></div>
+<button id="rx" aria-label="Back to the map">×</button></section>
+<div id="bar">
+<button id="play" aria-label="Play"></button>
+<div><div id="clock">--:--</div><div id="mode"></div></div>
+<div class="tl" id="tl"><span class="cap" id="cap">Trains running</span><svg id="hist" preserveAspectRatio="none" aria-hidden="true"></svg><div class="rl"><i></i></div><div class="tk" id="tk"></div><input id="tr" type="range" min="1260" max="1680" step="1" value="1410" aria-label="Time of night"><div id="hd_"></div><div id="bub"></div></div>
+<div class="ctl"><button id="spd" aria-label="Playback speed">4 min/s</button><button id="now" aria-pressed="false">Now</button></div>
+</div>
+<dialog id="dlg" aria-labelledby="dh"><h2 id="dh">About this map</h2>
+<p><b>Don't plan your way home with it.</b> It shows planned times for a normal Monday to Thursday night, without delays, cancellations, engineering works or holiday changes. Check DB Navigator before you travel.</p>
+<p>The timetable joins two recorded nights in the current timetable: the evening of Thursday 17 December and the early hours of Tuesday 22 December 2026. Trains starting after 03:00 count as the next morning.</p>
+<p>It includes every train, from any operator, that calls at one of 107 large stations. Small branch lines that never reach one are missing. Times at those stations are exact. Times marked ~ are worked out in between, typically within 1 to 2 minutes, though the far end of a line can be 10 minutes out.</p>
+<p>The 3D trains are illustrations, one per train type, not the exact vehicle. Their speed is worked out from the timetable.</p>
+<p>Code: <a href="https://github.com/imfaiqahmd/db">github.com/imfaiqahmd/db</a></p>
+<p>Sources: Deutsche Bahn Timetables API via the <a href="https://github.com/piebro/deutsche-bahn-data">deutsche-bahn-data</a> archive (CC BY 4.0). Tracks © OpenStreetMap contributors (ODbL) and DELFI e.V. (CC BY 4.0), prepared by <a href="https://github.com/Kacper0199/gerlines-map">GerLines</a>. State borders © GeoBasis-DE / BKG 2026 (dl-de/by-2-0), simplified. Station positions from db-hafas-stations. Unofficial, not connected to Deutsche Bahn.</p>
+<button id="dc">Close</button></dialog>
+<script>
+{
+const $=i=>document.getElementById(i),T0=1260,T1=1680;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const TYPES=[['ICE','#ff5a4f'],['RE','#ffb43d'],['RB','#46cfe0'],['S-Bahn','#7be36b'],['Night','#b892ff']];
+const RGB=TYPES.map(t=>[1,3,5].map(i=>parseInt(t[1].slice(i,i+2),16)/255));
+const hm=m=>{m=Math.floor(m)%1440;return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const nice=n=>n.replace(/\(/g,' (').replace(/\)(?=\S)/g,') ').replace(/ +/g,' ');
+const city=n=>nice(n).replace(/ (\([^)]*\) ?)?Hbf$/,'').replace(/ \((Main|Saale|Westf|Breisgau|Bay|Oldb|Rh|Weinstr)\)$/,'');
+// ---------- state
+const st=[],legs=[],lines=[],dest=[],pats=[],trips=[],geo=[];
+let t=1410,play=false,live=false,spd=4,sel=null,on=[1,1,1,1,1],sort=0,query='',limit=60,ready=false;
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const KX=71.0*Math.cos(51*Math.PI/180)/Math.cos(50.3*Math.PI/180);
+const px=(lon)=>(lon-10.4)*KX,py=lat=>(lat-51.1)*111.2;
+const cam={x:0,y:0,s:1,p:.6,b:-.1};let W=0,H=0,D=1,dirty=true;
+// closed-form perspective: north tilts away from the viewer
+function proj(x,y){const c=Math.cos(cam.b),s=Math.sin(cam.b);x-=cam.x;y-=cam.y;const X=(x*c-y*s)*cam.s,Y=(x*s+y*c)*cam.s,F=1.5*H,w=1+Y*Math.sin(cam.p)/F;return[mx()+X/w,my()-Y*Math.cos(cam.p)/w,w]}
+function unproj(sx,sy){const F=1.5*H,X=sx-mx(),Y=my()-sy,k=Math.cos(cam.p)-Y*Math.sin(cam.p)/F,yy=Y/Math.max(k,.05),xx=X*(1+yy*Math.sin(cam.p)/F),c=Math.cos(cam.b),s=Math.sin(cam.b);return[(xx*c+yy*s)/cam.s+cam.x,(-xx*s+yy*c)/cam.s+cam.y]}
+const wide=()=>W>700,left=()=>wide()?(W>1000?336:300):0;
+const mx=()=>left()+(W-left())/2,my=()=>wide()?(H-118)/2:(H-100)/2;
+function home(){cam.x=0;cam.y=-8;cam.s=Math.min((W-left())/690,(H-(wide()?150:290))/(cam.p?765:900));dirty=true}
+// ---------- data
+function parse(a){
+ for(const r of a){const k=r[0];
+  if(k==='s')st.push({n:r[1],x:px(r[2]/1e4),y:py(r[3]/1e4),hub:r[4],last:0,cnt:0,v:[]});
+  else if(k==='g'){const A=st[r[1]],B=st[r[2]],p=[A.x,A.y];let x=Math.round((A.x/KX+10.4)*1e4),y=Math.round((A.y/111.2+51.1)*1e4);for(let i=3;i<r.length;i+=2){x+=r[i];y+=r[i+1];p.push(px(x/1e4),py(y/1e4))}p.push(B.x,B.y);const c=[0];for(let i=2;i<p.length;i+=2)c.push(c[c.length-1]+Math.hypot(p[i]-p[i-2],p[i+1]-p[i-1]));legs.push({a:r[1],b:r[2],p,c,last:0,k:0,hl:0})}
+  else if(k==='l')lines.push({n:r[1],k:r[2],a:r[3],b:r[4],tr:[],end:0,start:9e9});
+  else if(k==='d')dest.push(r[1]);
+  else if(k==='p')pats.push(r.slice(1));
+  else if(k==='b'){const p=[];for(let i=1;i<r.length;i+=2)p.push(px(r[i]/1e3),py(r[i+1]/1e3));geo.push(p)}
+  else if(k==='t'){const s=pats[r[2]],n=s.length,a=new Int16Array(n),d=new Int16Array(n),e=new Uint8Array(n);let q=0;for(let i=0;i<n;i++){const v=r[5+2*i];e[i]=v&1;q+=v>>1;a[i]=q;q+=r[6+2*i];d[i]=q}trips.push({l:r[1],s,to:dest[r[3]],no:r[4],a,d,e,i:trips.length})}
+ }
+ const key=new Map();legs.forEach((g,i)=>{key.set(g.a*8192+g.b,[i,0]);key.set(g.b*8192+g.a,[i,1])});
+ for(const q of trips){const L=lines[q.l],n=q.s.length;q.k=L.k;L.tr.push(q);q.end=q.a[n-1];q.g=[];
+  if(q.end>L.end){L.end=q.end;L.lastT=q;L.x=q.e[n-1]}L.start=Math.min(L.start,q.d[0]);
+  for(let i=0;i<n;i++){const S=st[q.s[i]];S.v.push([q,i]);S.cnt++;if(i<n-1)S.last=Math.max(S.last,q.d[i]);
+   if(i<n-1){const g=key.get(q.s[i]*8192+q.s[i+1]);q.g.push(g);if(g){const G=legs[g[0]];if(q.a[i+1]>G.last){G.last=q.a[i+1];G.k=q.k}}}}}
+ for(const L of lines)L.lastT.isLast=1;
+}
+// ---------- WebGL
+let gl,PL,PP,vL,vP,bT,nSeg=0,segLeg,bH;
+const sh=(v,f)=>{const p=gl.createProgram();for(const[k,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const o=gl.createShader(k);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);gl.attachShader(p,o)}gl.linkProgram(p);const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const a=gl.getActiveUniform(p,i).name;u[a]=gl.getUniformLocation(p,a)}return{p,u}};
+const PJ=`#version 300 es
+precision highp float;uniform vec4 cam;uniform vec4 vp;uniform vec2 rot;uniform float F;uniform float dpr;
+vec3 pj(vec2 q){q-=cam.xy;float Y=(q.x*rot.y+q.y*rot.x)*cam.z,X=(q.x*rot.x-q.y*rot.y)*cam.z,w=1.+Y*sin(cam.w)/F;return vec3(vp.x+X/w,vp.y-Y*cos(cam.w)/w,w);}
+vec4 cl(vec2 s){return vec4(s.x/vp.z*2.-1.,1.-s.y/vp.w*2.,0.,1.);}`;
+function initGL(){
+ gl=$('gl').getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false});if(!gl)throw'This map needs WebGL 2, which this browser has switched off.';
+ PL=sh(PJ+`
+in vec2 c;in vec4 ab;in vec3 col;in vec2 inf;uniform float t;uniform float dim;uniform float pass;out vec3 vc;out float vd;out float vw;out float lit;
+void main(){vec3 A=pj(ab.xy),B=pj(ab.zw);if(A.z<.12||B.z<.12){gl_Position=vec4(9.);return;}
+float left=inf.x-t;lit=smoothstep(-5.,1.,left);if(pass>.5&&lit<=0.){gl_Position=vec4(9.);return;}if(pass<.5)lit=0.;float soon=lit*(1.-smoothstep(4.,28.,left));
+float hl=inf.y;float k=dim>.5?(hl>.5?1.25:.13):1.;
+vec3 off=vec3(.105,.125,.165)*(dim>.5&&hl<.5?.7:1.);vc=mix(off,mix(col,vec3(1.),soon*.45)*min(k,1.),lit*(dim>.5&&hl<.5?.8:1.));lit*=k;
+float z=clamp(sqrt(cam.z),.8,3.2);float core=mix(.55,.8,min(lit,1.))*z*(dim>.5&&hl>.5?1.5:1.);vw=core+7.*min(lit,1.2)*sqrt(z);
+vec2 d=B.xy-A.xy;float l=length(d);d=l>0.?d/l:vec2(1.,0.);vec2 n=vec2(-d.y,d.x);vec2 s=mix(A.xy,B.xy,c.x)+n*c.y*(vw+1.)+d*(c.x*2.-1.)*core*.5;vd=c.y*(vw+1.);vw=core;gl_Position=cl(s);}`,
+`#version 300 es
+precision highp float;in vec3 vc;in float vd;in float vw;in float lit;out vec4 o;void main(){float d=abs(vd);float a=1.-smoothstep(vw*.5,vw*.5+1.,d);float h=lit*.2*exp(-max(d-vw*.5,0.)*.42);float v=max(a,h);o=vec4(vc*v,v);}`);
+ PP=sh(PJ+`
+in vec2 pos;in vec4 pc;in float sz;out vec4 v;void main(){vec3 A=pj(pos);if(A.z<.12){gl_Position=vec4(9.);return;}v=pc;gl_Position=cl(A.xy);gl_PointSize=sz*dpr/clamp(A.z,.6,1.6);}`,
+`#version 300 es
+precision highp float;in vec4 v;uniform float glow;out vec4 o;void main(){float d=length(gl_PointCoord-.5)*2.;float a=glow>.5?max(1.-smoothstep(.26,.38,d),.55*pow(max(1.-d,0.),2.)):1.-smoothstep(.7,1.,d);vec3 c=mix(v.rgb,vec3(1.),glow>.5?1.-smoothstep(.1,.3,d):0.)*a*v.a;o=vec4(c,a*v.a);}`);
+ const s=[],id=[],Z=[4,2,1,0,3];legs.map((g,i)=>[g,i]).sort((a,b)=>Z[a[0].k]-Z[b[0].k]).forEach(([g,i])=>{const c=RGB[g.k];for(let j=2;j<g.p.length;j+=2){s.push(g.p[j-2],g.p[j-1],g.p[j],g.p[j+1],...c,g.last);id.push(i)}});nSeg=id.length;segLeg=id;
+ vL=gl.createVertexArray();gl.bindVertexArray(vL);
+ const at=(P,n,sz,str,off,div)=>{const l=gl.getAttribLocation(P.p,n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,sz,gl.FLOAT,false,str,off);gl.vertexAttribDivisor(l,div)};
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,-1,1,-1,0,1,1,1]),gl.STATIC_DRAW);at(PL,'c',2,0,0,0);
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(s),gl.STATIC_DRAW);at(PL,'ab',4,32,0,1);at(PL,'col',3,32,16,1);
+ bH=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bH);at(PL,'inf',2,0,0,1);
+ vP=gl.createVertexArray();gl.bindVertexArray(vP);bT=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bT);at(PP,'pos',2,28,0,0);at(PP,'pc',4,28,8,0);at(PP,'sz',1,28,24,0);
+}
+function upInf(){ // last pass per leg, recomputed for hidden types and the current selection
+ const f=new Float32Array(nSeg*2),all=on.every(x=>x);let c=null;
+ if(!all){c=new Float32Array(legs.length);for(const q of trips)if(on[q.k])q.g.forEach((g,i)=>{if(g&&q.a[i+1]>c[g[0]])c[g[0]]=q.a[i+1]})}
+ for(let i=0;i<nSeg;i++){const g=segLeg[i];f[2*i]=c?c[g]:legs[g].last;f[2*i+1]=legs[g].hl}
+ gl.bindBuffer(gl.ARRAY_BUFFER,bH);gl.bufferData(gl.ARRAY_BUFFER,f,gl.DYNAMIC_DRAW)}
+function highlight(){for(const g of legs)g.hl=0;if(!sel)return;
+ if(sel.t==='line')for(const q of sel.o.tr)for(const g of q.g)if(g)legs[g[0]].hl=1;
+ if(sel.t==='train')for(const g of sel.o.g)if(g)legs[g[0]].hl=1;
+ if(sel.t==='st')for(const[q,i]of sel.o.v)if(on[q.k]&&q.d[i]>=t)for(let j=i;j<q.g.length;j++)if(q.g[j])legs[q.g[j][0]].hl=1}
+function where(q){const n=q.s.length;if(t<q.d[0]||t>q.a[n-1])return null;let i=0;while(i<n-1&&t>=q.d[i+1])i++;
+ if(i===n-1||t<=q.d[i])return[st[q.s[i]].x,st[q.s[i]].y,i];
+ const g=q.g[i];let f=(t-q.d[i])/Math.max(q.a[i+1]-q.d[i],1);f=Math.min(f,1);if(!g){return null}
+ const G=legs[g[0]];if(g[1])f=1-f;const L=f*G.c[G.c.length-1];let a=0,b=G.c.length-1;while(b-a>1){const m=a+b>>1;G.c[m]<=L?a=m:b=m}
+ const u=(L-G.c[a])/((G.c[b]-G.c[a])||1),p=G.p;return[p[2*a]+(p[2*b]-p[2*a])*u,p[2*a+1]+(p[2*b+1]-p[2*a+1])*u,i]}
+let run=[];const buf=new Float32Array(7*12000);
+function draw(){
+ gl.viewport(0,0,$('gl').width,$('gl').height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.BLEND);
+ const uni=P=>{gl.useProgram(P.p);gl.uniform4f(P.u.cam,cam.x,cam.y,cam.s,cam.p);gl.uniform4f(P.u.vp,mx(),my(),W,H);gl.uniform2f(P.u.rot,Math.cos(cam.b),Math.sin(cam.b));gl.uniform1f(P.u.F,1.5*H);if(P.u.dpr)gl.uniform1f(P.u.dpr,D)};
+ uni(PL);gl.uniform1f(PL.u.t,t);gl.uniform1f(PL.u.dim,sel?1:0);gl.blendEquation(gl.FUNC_ADD);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.bindVertexArray(vL);for(const x of[0,1]){gl.uniform1f(PL.u.pass,x);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,nSeg)}
+ let n=0;const z=Math.sqrt(cam.s),put=(x,y,c,a,s)=>{buf.set([x,y,c[0],c[1],c[2],a,s],n*7);n++};
+ for(const S of st){if(!S.cnt)continue;const al=S.last>t,s=S.hub?3.4:1.5;put(S.x,S.y,al?[.93,.95,1]:[.3,.34,.42],(al?(S.hub?1:.75):.7)*(sel?.4:1),Math.max(1.6,s*z*.95))}
+ const n1=n;run=[];
+ for(const q of trips){if(!on[q.k])continue;const w=where(q);if(!w)continue;run.push([q,w]);const m=!sel||(sel.t==='line'&&sel.o===lines[q.l])||(sel.t==='train'&&sel.o===q)||(sel.t==='st'&&sel.has.has(q));put(w[0],w[1],RGB[q.k],m?1:.16,(q.isLast?15:8.5)*Math.min(Math.max(z,.85),2.4)*(sel&&m?1.35:1))}
+ if(sel&&sel.t==='st')put(sel.o.x,sel.o.y,[1,1,1],1,26);
+ gl.blendEquation(gl.FUNC_ADD);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);uni(PP);gl.bindVertexArray(vP);gl.bindBuffer(gl.ARRAY_BUFFER,bT);gl.bufferData(gl.ARRAY_BUFFER,buf.subarray(0,n*7),gl.DYNAMIC_DRAW);
+ gl.uniform1f(PP.u.glow,0);gl.drawArrays(gl.POINTS,0,n1);gl.uniform1f(PP.u.glow,1);gl.drawArrays(gl.POINTS,n1,n-n1);
+}
+const cx=$('base').getContext('2d'),lx=$('lab').getContext('2d');let order=[];const rank=s=>s.cnt+(/Hbf$/.test(s.n)?400:0);
+function drawBase(){cx.setTransform(D,0,0,D,0,0);cx.clearRect(0,0,W,H);cx.fillStyle='#0f131b';cx.strokeStyle='#222a38';cx.lineWidth=1;cx.lineJoin='round';
+ for(const p of geo){cx.beginPath();let ok=0;for(let i=0;i<p.length;i+=2){const q=proj(p[i],p[i+1]);if(q[2]<.12)continue;ok++?cx.lineTo(q[0],q[1]):cx.moveTo(q[0],q[1])}cx.closePath();cx.fill();cx.stroke()}}
+function drawLabels(){lx.setTransform(D,0,0,D,0,0);lx.clearRect(0,0,W,H);lx.textBaseline='middle';const box=[],max=wide()?46:20;let n=0;
+ const one=(S,big)=>{const q=proj(S.x,S.y);if(q[2]<.2||q[0]<left()-20||q[0]>W+20||q[1]<20||q[1]>H)return;const f=big?15:12.5,al=S.last>t;lx.font=`600 ${f}px Barlow, sans-serif`;const s=big||cam.s>4?nice(S.n):city(S.n),w=lx.measureText(s).width+12,h=f+7,x=q[0]-w/2,y=q[1]-h-8;
+  if(!big&&box.some(b=>x<b[2]+5&&x+w>b[0]-5&&y<b[3]+4&&y+h>b[1]-4))return;box.push([x,y,x+w,y+h]);n++;lx.globalAlpha=al||big?1:.5;lx.fillStyle=big?'#f2f4f8':'#05070be0';lx.beginPath();lx.roundRect(x,y,w,h,4);lx.fill();lx.fillStyle=big?'#10141c':'#e8ecf4';lx.fillText(s,x+6,y+h/2+.5);lx.globalAlpha=1};
+ if(sel&&sel.t==='st')one(sel.o,1);if(sel&&sel.t!=='st'){const q=sel.t==='line'?sel.o.lastT:sel.o;one(st[q.s[0]],1);one(st[q.s[q.s.length-1]],1)}
+ for(const S of order){if(n>=max*(cam.s>3?1.6:1))break;if(!S.hub&&cam.s<5)continue;one(S)}}
+// ---------- panel
+const left_=e=>{const m=Math.ceil(e-t);return m<=0?'finished':m<60?`<span class="${m<=20?'hot':''}">${m} min left</span>`:`${m/60|0} h ${m%60} min left`};
+const badge=L=>`<span class="bdg" style="--c:${TYPES[L.k][1]}">${esc(L.n)}</span>`;
+const ap=(e,x)=>(x?'':'~')+hm(e);
+function rowLine(L){return`<button class="row ${L.end<=t?'off':''}" data-l="${lines.indexOf(L)}">${badge(L)}<span class="rt">${esc(city(L.a))} – ${esc(city(L.b))}</span><span class="tm">${ap(L.end,L.x)}<small>${left_(L.end)}</small></span><span class="pb" style="--c:${TYPES[L.k][1]}"><i style="width:${Math.max(0,Math.min(100,(L.end-t)/1.8)).toFixed(0)}%"></i></span></button>`}
+let back='',riding=null;
+let hold=false;$('list').onpointerdown=()=>{hold=true};for(const e of['pointerup','pointercancel'])addEventListener(e,()=>setTimeout(()=>hold=false,60));
+function panel(){
+ if(!ready||hold&&back)return;let h='';const box=$('list'),y=box.scrollTop;$('types').hidden=$('sorts').hidden=!!sel;$('types').style.display=$('sorts').style.display=sel?'none':'';
+ if(!sel){
+  const q=query.trim().toLowerCase().replace(/\s+/g,' '),qq=q.replace(/ /g,'');
+  if(q){const S=st.filter(s=>s.cnt&&nice(s.n).toLowerCase().includes(q)).sort((a,b)=>b.cnt-a.cnt).slice(0,8);h+=S.map(s=>`<button class="row" data-s="${st.indexOf(s)}"><span class="bdg" style="--c:#f2f4f8">Station</span><span class="rt">${esc(nice(s.n))}</span><span class="tm">${s.last?hm(s.last):'–'}<small>last train</small></span></button>`).join('')}
+  let A=lines.filter(L=>on[L.k]&&(!q||L.n.toLowerCase().replace(/ /g,'').includes(qq)||(nice(L.a)+' '+nice(L.b)).toLowerCase().includes(q)));
+  const al=A.filter(L=>L.end>t).sort((a,b)=>sort?b.end-a.end:a.end-b.end),of=A.filter(L=>L.end<=t).sort((a,b)=>b.end-a.end);A=al.concat(of);
+  h+=A.slice(0,limit).map(rowLine).join('');if(A.length>limit)h+=`<button class="more" data-more="1">Show ${Math.min(100,A.length-limit)} more</button>`;if(!h)h='<p class="note">No station or line matches. Small branch lines may be missing.</p>';
+ }else if(sel.t==='st'){
+  const S=sel.o,m=new Map();let n=0;for(const[q,i]of S.v){if(i===q.s.length-1)continue;if(q.d[i]>=t)n++;const k=lines[q.l].n+'|'+q.to,o=m.get(k);if(!o||q.d[i]>o.q.d[o.i])m.set(k,{q,i})}
+  const A=[...m.values()].sort((a,b)=>a.q.d[a.i]-b.q.d[b.i]),up=A.filter(o=>o.q.d[o.i]>=t),gone=A.filter(o=>o.q.d[o.i]<t).reverse();
+  const r=o=>{const e=o.q.d[o.i];return`<button class="row ${e<t?'off':''}" data-t="${o.q.i}">${badge(lines[o.q.l])}<span class="rt">${esc(nice(o.q.to))}</span><span class="tm">${ap(e,o.q.e[o.i])}<small>${e<t?'gone':left_(e)}</small></span></button>`};
+  h=`<div class="hd"><button class="back" data-b="1">‹ All lines</button><h2>${esc(nice(S.n))}</h2><p>${n?`${n} departure${n>1?'s':''} left tonight. Lit tracks can still be reached without changing.`:'No more trains tonight.'}</p></div>`+(up.length?'<p class="note">Last train to each destination</p>':'')+up.map(r).join('')+(gone.length?'<p class="note">Already gone</p>'+gone.slice(0,30).map(r).join(''):'');
+ }else if(sel.t==='line'){
+  const L=sel.o,m=new Map();for(const q of L.tr){const o=m.get(q.to);if(!o||q.d[0]>o.d[0])m.set(q.to,q)}
+  h=`<div class="hd"><button class="back" data-b="1">‹ All lines</button><h2>${esc(L.n)}</h2><p>${esc(nice(L.a))} – ${esc(nice(L.b))}<br>${L.end>t?`Finishes ${ap(L.end,L.x)}, ${left_(L.end)}`:`Finished at ${ap(L.end,L.x)}`}</p></div><p class="note">Last train to each destination</p>`+[...m.values()].sort((a,b)=>b.d[0]-a.d[0]).map(q=>`<button class="row ${q.end<t?'off':''}" data-t="${q.i}"><span class="bdg" style="--c:${TYPES[L.k][1]}">${hm(q.d[0])}</span><span class="rt">${esc(nice(st[q.s[0]].n))} → ${esc(nice(q.to))}</span><span class="tm">${ap(q.end,q.e[q.e.length-1])}<small>arrives</small></span></button>`).join('');
+ }else{const q=sel.o,L=lines[q.l];h=`<div class="hd"><button class="back" data-b="1">‹ All lines</button><h2>${esc(L.n)} to ${esc(nice(q.to))}</h2><p>${q.isLast?(L.tr.length>1?'The last train of the night on this line.':'Runs once tonight.'):'More trains follow on this line tonight.'}</p><button class="go" data-r="1">${riding===q?'Back to the map':'See it in 3D'}</button></div><ol style="--c:${TYPES[L.k][1]}">`+q.s.map((s,i)=>`<li><button class="row ${q.d[i]<t?'off':''}" data-s="${s}"><span class="tm">${ap(i===q.s.length-1?q.a[i]:q.d[i],q.e[i])}</span><i></i><span class="rt">${esc(nice(st[s].n))}</span></button></li>`).join('')+'</ol>'}
+ if(h!==back){back=h;const f=box.contains(document.activeElement);box.innerHTML=h;box.scrollTop=y;if(f)box.focus({preventScroll:true})}
+}
+function pick(s){if(riding&&(!s||s.o!==riding))alight();sel=s;if(s&&s.t==='st')s.has=new Set(s.o.v.filter(([q,i])=>q.d[i]>=t).map(v=>v[0]));highlight();upInf();dirty=true;panel();$('list').scrollTop=0}
+function fly(pts,min){let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const p of pts){a=Math.min(a,p.x);b=Math.max(b,p.x);c=Math.min(c,p.y);d=Math.max(d,p.y)}const s=Math.min((W-left())*.7/Math.max(b-a,min),(H-240)*.8/Math.max(d-c,min)),to=[(a+b)/2,(c+d)/2,Math.min(s,14)],f=[cam.x,cam.y,cam.s],t0=performance.now();cancelAnimationFrame(fly.r);(function go(n){const u=still?1:Math.min((n-t0)/700,1),e=1-(1-u)**3;cam.x=f[0]+(to[0]-f[0])*e;cam.y=f[1]+(to[1]-f[1])*e;cam.s=f[2]*(to[2]/f[2])**e;dirty=true;if(u<1)fly.r=requestAnimationFrame(go)})(t0)}
+$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;hold=false;const d=b.dataset;
+ if(d.b)pick(null);else if(d.r){riding?alight():board(sel.o);back='';panel()}else if(d.more){limit+=100;panel()}
+ else if(d.l){const L=lines[d.l];pick({t:'line',o:L});fly(L.lastT.s.map(i=>st[i]),20)}
+ else if(d.s){const S=st[d.s];pick({t:'st',o:S});fly([S],110)}
+ else if(d.t){const q=trips[d.t];pick({t:'train',o:q});fly(q.s.map(i=>st[i]),20);board(q)}};
+$('q').oninput=e=>{query=e.target.value;limit=60;if(sel)pick(null);panel()};
+$('types').innerHTML=TYPES.map((x,i)=>`<button data-i="${i}" aria-pressed="true" style="--c:${x[1]}">${x[0]}</button>`).join('');
+$('types').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;if(on.every(x=>x))on=on.map((_,j)=>+(j===i));else{on[i]=+!on[i];if(!on.some(x=>x))on=on.map(()=>1)}[...$('types').children].forEach((c,j)=>c.setAttribute('aria-pressed',!!on[j]));limit=60;upInf();hist();tick(1)};
+$('sort').onclick=e=>{const b=e.target.closest('button');if(!b)return;sort=+b.dataset.s;[...$('sort').children].forEach(c=>c.setAttribute('aria-pressed',c===b));limit=60;$('list').scrollTop=0;panel()};
+$('open').onclick=()=>{const o=$('side').classList.toggle('open');$('open').textContent=o?'Close':'Lines';$('open').setAttribute('aria-expanded',o)};
+// ---------- 3D ride
+let ride=null,was=null;
+async function board(q){riding=q;$('ride').hidden=false;$('tip').hidden=true;const L=lines[q.l];if(!was)was={spd,play,live};
+ if(!live&&t>=q.d[0]&&t<q.end){play=!still;spd=1}else if(t<q.d[0]||t>=q.end){t=q.d[0];live=false;play=!still;spd=1}$('spd').textContent=spd+' min/s';
+ $('rb').textContent=L.n;$('rb').style.setProperty('--c',TYPES[q.k][1]);$('rd').textContent='to '+nice(q.to);$('side').classList.remove('open');$('open').textContent='Lines';$('open').setAttribute('aria-expanded',false);tick(1);
+ try{if(!ride){$('rl').hidden=false;ride=await import('./ride.js')}if(riding!==q)return;await document.fonts?.ready;ride.open($('rc'),q.k,L.n,nice(q.to));$('rl').hidden=true;cam3('corner');rideInfo(1)}
+ catch(e){console.error(e);$('rl').hidden=false;$('rl').textContent='The 3D view could not load. Check your connection and try again.'}}
+function cam3(v){[...$('rv').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));ride?.view(v)}
+function rideInfo(first){const q=riding;if(!q)return;if(play&&t>=q.end){play=false;tick(1)}const n=q.s.length;let i=0;while(i<n-1&&t>=q.d[i+1])i++;let stop=null,kmh=0,msg;
+ const near_=[i,i+1].find(j=>j<n&&t>=q.a[j]-.15&&t<=Math.max(q.d[j],q.a[j]+.6));
+ if(t>=q.end){stop=nice(st[q.s[n-1]].n);msg='Arrived at '+stop}
+ else if(t<q.d[0]||near_!==undefined){const j=near_??0;stop=nice(st[q.s[j]].n);msg='Now at '+stop}
+ else{const g=q.g[i],km=g?legs[g[0]].c.at(-1):0;kmh=km/Math.max(q.a[i+1]-q.d[i],1)*60*1.08;msg=`Next stop ${nice(st[q.s[i+1]].n)}, ${ap(q.a[i+1],q.e[i+1])}`}
+ kmh=Math.min(kmh,ride?ride.limit(q.k):300);$('rs').textContent=Math.round(kmh);if($('rn').textContent!==msg)$('rn').textContent=msg;ride?.update({kmh,stop});if(first)ride?.boost(kmh)}
+function alight(){if(!riding)return;riding=null;ride?.close();$('ride').hidden=true;if(was){spd=was.spd;play=was.play&&!live;$('spd').textContent=spd+' min/s';was=null}back='';tick(1)}
+$('rx').onclick=alight;$('rv').onclick=e=>{const b=e.target.closest('button');if(b)cam3(b.dataset.v)};
+// ---------- time
+const berlin=()=>{const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date()),g=k=>+p.find(x=>x.type===k).value;let m=g('hour')*60+g('minute')+g('second')/60;return m<720?m+1440:m};
+const night=()=>{const b=berlin();return b>=T0&&b<=T1};
+let lastMin=-1;
+function tick(force){const m=Math.floor(t);if(m===lastMin&&!force)return;lastMin=m;$('clock').textContent=hm(t);$('tr').value=t;$('tr').setAttribute('aria-valuetext',hm(t));
+ let n=0;for(const q of trips)if(on[q.k]&&t>=q.d[0]&&t<=q.end)n++;$('bub').textContent=n.toLocaleString('en')+(n===1?' train':' trains');const X=(t-T0)/(T1-T0)*100;$('tl').style.setProperty('--x',X+'%');$('cap').style.left=X<50?'auto':0;$('cap').style.right=X<50?0:'auto';$('hc').setAttribute('width',X*.84);$('kl').textContent=lines.filter(L=>on[L.k]&&L.end>t).length;
+ $('mode').textContent=live?'Clock in Germany':play?'Playing':'Paused';$('now').setAttribute('aria-pressed',live);if($('play').dataset.p!==String(play)){$('play').dataset.p=play;$('play').setAttribute('aria-label',play?'Pause':'Play');$('play').innerHTML=play?'<svg viewBox="0 0 24 24"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg>':'<svg viewBox="0 0 24 24"><path d="M6 3l15 9-15 9z"/></svg>'}
+ if(sel&&sel.t==='st'){sel.has=new Set(sel.o.v.filter(([q,i])=>q.d[i]>=t).map(v=>v[0]));highlight();upInf()}
+ if(force||sel||!$('list').matches(':hover'))panel();dirty=true;try{window.claude?.hot?.snapshot(()=>({t,live,play,query}))}catch{}}
+$('tr').oninput=e=>{t=+e.target.value;live=false;tick(1)};
+$('play').onclick=()=>{if(!play&&t>=T1)t=T0;play=!play;live=false;tick(1)};
+$('spd').onclick=()=>{spd=spd===4?12:spd===12?1:4;$('spd').textContent=spd+' min/s'};
+$('now').onclick=()=>{if(night()){live=true;play=false;t=berlin()}else{live=false;t=T0}tick(1);if(!live)$('mode').textContent='Starts at 21:00'};
+addEventListener('keydown',e=>{if(e.key===' '&&!/INPUT|BUTTON/.test(document.activeElement.tagName)){e.preventDefault();$('play').click()}if(e.key==='Escape'&&!$('dlg').open){if(riding)alight();else if(sel)pick(null)}});
+$('ab').onclick=()=>$('dlg').showModal();$('dc').onclick=()=>$('dlg').close();
+$('tk').innerHTML=Array.from({length:8},(_,i)=>`<span style="left:${i/7*100}%">${hm(T0+i*60)}</span>`).join('');
+function hist(){const N=84,v=[];for(let i=0;i<=N;i++){const x=T0+i*5;let n=0;for(const q of trips)if(on[q.k]&&x>=q.d[0]&&x<=q.end)n++;v.push(n)}const M=Math.max(...v,1);$('hist').setAttribute('viewBox',`0 0 ${N} 56`);$('hist').innerHTML=(d=>`<clipPath id="hp"><rect id="hc" width="${(t-T0)/5}" height="56"/></clipPath><path fill="#465675" d="${d}"/><path fill="#232c3b" clip-path="url(#hp)" d="${d}"/>`)(`M0 56 ${v.map((n,i)=>`L${i} ${(56-n/M*52).toFixed(1)}`).join('')} L${N} 56Z`)}
+// ---------- camera input
+const M=$('map'),P=new Map();let moved=0,g0=null;
+const keep=(f,sx,sy)=>{const a=unproj(sx,sy);f();const b=unproj(sx,sy);cam.x+=a[0]-b[0];cam.y+=a[1]-b[1];cam.x=Math.max(-420,Math.min(420,cam.x));cam.y=Math.max(-480,Math.min(480,cam.y));dirty=true};
+const zoom=(k,x,y)=>keep(()=>cam.s=Math.max(.3,Math.min(60,cam.s*k)),x,y);
+M.onwheel=e=>{e.preventDefault();cancelAnimationFrame(fly.r);zoom(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0016)),e.clientX,e.clientY)};
+M.onpointerdown=e=>{M.setPointerCapture(e.pointerId);cancelAnimationFrame(fly.r);P.set(e.pointerId,[e.clientX,e.clientY]);moved=0;g0=null;M.classList.add('drag');$('tip').hidden=true};
+M.onpointermove=e=>{const o=P.get(e.pointerId);if(!o){if(e.pointerType==='mouse')hover(e);return}const x=e.clientX,y=e.clientY,dx=x-o[0],dy=y-o[1];moved+=Math.abs(dx)+Math.abs(dy);
+ if(P.size===1){if(e.shiftKey||e.buttons===2){cam.b+=dx*.005;cam.p=Math.max(0,Math.min(1.1,cam.p-dy*.004))}else{const a=unproj(o[0],o[1]),b=unproj(x,y);cam.x+=a[0]-b[0];cam.y+=a[1]-b[1];cam.x=Math.max(-420,Math.min(420,cam.x));cam.y=Math.max(-480,Math.min(480,cam.y))}}
+ P.set(e.pointerId,[x,y]);
+ if(P.size===2){const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),r=Math.atan2(b[1]-a[1],b[0]-a[0]),c=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(g0){zoom(d/g0.d,c[0],c[1]);const w=unproj(g0.c[0],g0.c[1]),z=unproj(c[0],c[1]);cam.x+=w[0]-z[0];cam.y+=w[1]-z[1]}g0={d,r,c}}
+ dirty=true};
+const up=e=>{if(!P.delete(e.pointerId))return;g0=null;if(!P.size)M.classList.remove('drag');if(e.type==='pointerup'&&moved<7&&!P.size&&ready){const h=hit(e.clientX,e.clientY,e.pointerType==='mouse'?12:24);if(h&&h.t==='train'){pick(h);board(h.o)}else if(h){pick(h);if(!wide()&&!$('side').classList.contains('open'))$('open').click()}else if(sel)pick(null)}};
+M.onpointerup=up;M.onpointercancel=up;M.oncontextmenu=e=>e.preventDefault();M.onpointerleave=()=>$('tip').hidden=true;
+function hit(x,y,r){let b=null,m=r;for(const[q,w]of run){const p=proj(w[0],w[1]),d=Math.hypot(p[0]-x,p[1]-y);if(d<Math.min(m,q.isLast?r:r*.6)){m=d;b={t:'train',o:q}}}
+ let c=null,n=r;for(const S of st){if(!S.cnt)continue;const p=proj(S.x,S.y),d=Math.hypot(p[0]-x,p[1]-y)-(S.hub?5:0);if(d<n){n=d;c={t:'st',o:S}}}
+ return c&&(!b||n<=m)?c:b}
+function hover(e){if(!ready)return;const h=hit(e.clientX,e.clientY,10),T=$('tip');M.style.cursor=h?'pointer':'';T.hidden=!h;if(h){T.textContent=h.t==='st'?`${nice(h.o.n)}, last train ${h.o.last?hm(h.o.last):'–'}`:`${lines[h.o.l].n} to ${nice(h.o.to)}`;T.style.left=Math.max(120,Math.min(W-120,e.clientX))+'px';T.style.top=Math.max(44,e.clientY)+'px'}}
+$('zi').onclick=()=>zoom(1.6,mx(),my());$('zo').onclick=()=>zoom(1/1.6,mx(),my());$('home').onclick=()=>{cam.b=cam.p?-.1:0;home()};
+$('tilt').onclick=()=>{const f=cam.p>.1;cam.p=f?0:.6;cam.b=f?0:-.1;$('tilt').textContent=f?'2D':'3D';dirty=true};
+function size(){W=innerWidth;H=innerHeight;D=Math.min(devicePixelRatio||1,2);for(const c of['base','gl','lab']){$(c).width=W*D;$(c).height=H*D}dirty=true}
+addEventListener('resize',()=>{const w=W;size();if(Math.abs(w-W)>80)home()});
+// ---------- loop
+let pt=0,ld=0;
+function frame(n){requestAnimationFrame(frame);const dt=Math.min(n-pt,100)/1000;pt=n;
+ if(play){t+=dt*spd;if(t>=T1){t=T1;play=false;tick(1)}dirty=true}
+ if(live&&n-ld>250){ld=n;t=berlin();if(t>T1||t<T0){live=false;t=Math.min(Math.max(t,T0),T1);tick(1)}dirty=true}
+ if(!dirty)return;tick();dirty=false;if(riding){rideInfo();return}drawBase();draw();drawLabels()}
+size();
+(async()=>{try{
+ const r=await fetch('night.json');if(!r.ok)throw'The timetable could not be loaded. Reload the page to try again.';parse(await r.json());
+ order=st.filter(s=>s.cnt).sort((a,b)=>b.hub-a.hub||rank(b)-rank(a));initGL();upInf();
+ const h=window.claude?.hot?.data;if(night()){live=true;t=berlin()}else{t=1410;play=!still}
+ if(h&&h.t){t=h.t;live=!!h.live;play=!!h.play;query=h.query||'';$('q').value=query}
+ ready=true;home();hist();tick(1);$('load').hidden=true;requestAnimationFrame(n=>{pt=n;frame(n)});document.fonts?.ready.then(()=>dirty=true)
+}catch(e){$('load').textContent=typeof e==='string'?e:'Something went wrong while drawing the map. Reload the page to try again.';console.error(e)}})();
+}
+</script></body></html>
