@@ -10,12 +10,13 @@ A night map of Germany's railways. Tracks go dark as each last train passes, and
 python3 -m http.server 8000
 ```
 
-Open http://localhost:8000. Opening `index.html` directly won't work, because the page loads its data from a separate file. There is no build step.
+Open http://localhost:8000. Opening `index.html` directly won't work, because the page loads its data from a separate file. There is no build step: three.js, postprocessing and N8AO load from a CDN at fixed versions.
 
 | File | What it does |
 | --- | --- |
 | `index.html` | Map, list, timeline |
-| `ride.js` | 3D train view (three.js, loaded from a CDN) |
+| `ride.js` | 3D scene, camera, light and post-processing |
+| `trains.js` | The five train models, built in code |
 | `night.json` | Stations, tracks, lines and trains, one record per line |
 
 ## About the data
