@@ -4,7 +4,7 @@ def sgn(w,h,r,c=0xffffff):
     x,y,a,b=RG[r];m=plate(rect(-w/2,-h/2,w,h),(),c,SIGN);m.U=np.c_[(x+3+(m.P[:,0]/w+.5)*(a-6))/1024,(y+3+(.5-m.P[:,1]/h)*(b-6))/1024];return m
 Y0=.9
 def plat(w=7.0):
-    x1=-1.72-w;L=[box(w-.35,.34,12,(x1-2.07)/2,Y0-.17,0,.004,0xa9a69f,PAVE),box(.42,.2,12,-1.93,Y0-.095,0,.02,0xc9c6bd,CONC),box(.3,1.3,12,-2.12,.15,0,.02,0x77736b,CONC),box(.3,1.4,12,x1+.15,.2,0,.02,0x8b877e,CONC)]
+    x1=-1.72-w;L=[box(w-.35,.34,12,(x1-2.07)/2,Y0-.17,0,.004,0xa9a69f,PAVE),box(.42,.2,12,-1.93,Y0-.095,0,.02,0xc9c6bd,CONC),box(.3,1.3,12,-2.12,.15,0,.02,0x77736b,CONC),box(.3,1.4,12,x1+.135,.212,0,.02,0x8b877e,CONC)]
     for i in range(5):L.append(box(.026,.012,12,-2.57-i*.058,Y0+.006,0,0,0xe9d25a,YEL))
     L+=[box(.34,.008,12,-2.69,Y0+.002,0,.001,0xd9c14a,YEL),box(.09,.006,12,-1.79,Y0+.006,0,.001,0xf2f2ec,YEL)]
     for z in range(-6,6,2):L.append(box(.012,.21,.012,-1.72,Y0-.1,z,0,0x3a3834))
@@ -90,7 +90,7 @@ def bin_():
     return join(L)
 bake('bin',bin_(),0,None,48)
 def ticket():
-    L=[box(.92,1.9,.62,0,.98,0,.03,0x2b4a86,SATIN),box(.82,1.72,.02,0,1.0,.315,.01,0xd5d9dc,GALV),sgn(.42,.44,'screen').move(-.12,1.42,.329),box(.48,.5,.012,-.12,1.42,.322,.004,0x15181c,SATIN),box(.16,.2,.02,.25,1.18,.327,.004,0x1b1f24,SATIN),box(.12,.02,.012,.25,1.42,.33,.002,0x111417),box(.5,.17,.05,-.05,.62,.31,.01,0x14181c),box(.2,.09,.012,.25,.98,.328,.002,0xc7332a,SATIN),box(1.0,.1,.7,0,.05,0,.01,0x3a4048,GALV)]
+    L=[box(.92,1.9,.62,0,.98,0,.03,0x2b4a86,SATIN),box(.82,1.72,.02,0,1.0,.315,.01,0xd5d9dc,GALV),sgn(.42,.44,'screen').move(-.12,1.42,.3345),box(.48,.5,.012,-.12,1.42,.322,.004,0x15181c,SATIN),box(.16,.2,.02,.25,1.18,.327,.004,0x1b1f24,SATIN),box(.12,.02,.012,.25,1.42,.33,.002,0x111417),box(.5,.17,.05,-.05,.62,.31,.01,0x14181c),box(.2,.09,.012,.25,.98,.328,.002,0xc7332a,SATIN),box(1.0,.1,.7,0,.05,0,.01,0x3a4048,GALV)]
     return join(L)
 m=ticket();light(m,scene([m,ground(0)]),64);PK.add('ticket',m,uv=True)
 def clock():
@@ -112,8 +112,8 @@ def board():
 m=board();m.A[:]=.92;PK.add('board',m,uv=True)
 def post():
     """name sign on posts for small stops, plus a timetable case"""
-    L=[box(.09,2.9,.09,x,1.45,0,.008,0x59616a,GALV) for x in(-1.7,1.7)]+[box(3.7,.64,.09,0,2.5,0,.01,0x20262d,SATIN)]
-    for s in(0,pi):L.append(sgn(3.62,.52,'name').move(0,2.5,.048).rot('y',s))
+    L=[box(.09,2.9,.09,x,1.45,0,.008,0x59616a,GALV) for x in(-1.7,1.7)]+[box(3.7,.64,.104,0,2.5,0,.01,0x20262d,SATIN)]
+    for s in(0,pi):L.append(sgn(3.62,.52,'name').move(0,2.5,.056).rot('y',s))
     return join(L)
 m=post();light(m,scene([m,ground(0)]),32);PK.add('post',m,uv=True)
 def case():

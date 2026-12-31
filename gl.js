@@ -4,10 +4,10 @@ const V=(x=0,y=0,z=0,w=0)=>({value:new THREE.Vector4(x,y,z,w)}),V3=(x=0,y=0,z=0)
 export const WORLD=7200; // the scenery repeats after this many metres; every tile length divides it
 export const U={uB:F(),uD:F(),uT:F(),uV:F(),uTown:F(.1),uWood:F(1),uR:{value:new THREE.Vector2(1e5,0)},uS:{value:new THREE.Vector2(0,1e4)},uWet:F(),uSnow:F(),uNight:F(1),uLit:F(.4),
  uSun:V3(0,1,0),uSunC:V3(),uEu:V3(),uEs:V3(),uEd:V3(),uEg:V3(),uFogC:V3(),uFog:F(.003),uSky:T(),uSky2:T(),uSkyK:F(),uSkyP:V(),uSkyP2:V(),uSkyC:V3(1,1,1),uSkyC2:V3(1,1,1),uSunR:V3(0,1,0),
- uSM:T(),uSV:{value:new THREE.Matrix4()},uPass:F(),uMat:T(),uNor:T(),uTr:V(1.45,3.9,170,1),uLamp:V3(),uLampZ:F(),uSpill:V3(),uBody:V3(.5,.5,.5),uHead:V3(),uSta:V(1e4,0,0,0),uInt:F(1),uInC:V3(1,.8,.55),uSign:T(),uSeason:F(),uRot:F(),uDoor:F(),uRain:F(),uCabM:F(1),uEye:V(),uD0:F(),uNoi:T()};
+ uSM:T(),uSV:{value:new THREE.Matrix4()},uPass:F(),uMat:T(),uNor:T(),uTr:V(1.45,3.9,170,1),uLamp:V3(),uLampZ:F(),uSpill:V3(),uBody:V3(.5,.5,.5),uHead:V3(),uSta:V(1e4,0,0,0),uInt:F(1),uInC:V3(1,.8,.55),uSign:T(),uSeason:F(),uRot:F(),uDoor:F(),uRain:F(),uCabM:F(1),uEye:V(),uD0:F(),uNoi:T(),uPx:F(.0005)};
 // ------------------------------------------------------------------ vertex helpers
 export const HEAD=`precision highp float;precision highp int;precision highp sampler2D;precision highp sampler2DArray;precision highp sampler2DShadow;
-uniform float uB,uD,uD0,uT,uV,uTown,uWood,uWet,uSnow,uNight,uLit,uFog,uSkyK,uPass,uLampZ,uInt,uSeason,uRot,uDoor,uRain,uCabM;uniform vec2 uR,uS;uniform vec3 uSun,uSunC,uEu,uEs,uEd,uEg,uFogC,uSkyC,uSkyC2,uSunR,uLamp,uSpill,uBody,uHead,uInC;uniform vec4 uEye,uSkyP,uSkyP2,uTr,uSta;uniform mat4 uSV,viewMatrix;uniform vec3 cameraPosition;
+uniform float uB,uD,uD0,uT,uV,uTown,uWood,uWet,uSnow,uNight,uLit,uFog,uSkyK,uPass,uLampZ,uInt,uSeason,uRot,uDoor,uRain,uCabM,uPx;uniform vec2 uR,uS;uniform vec3 uSun,uSunC,uEu,uEs,uEd,uEg,uFogC,uSkyC,uSkyC2,uSunR,uLamp,uSpill,uBody,uHead,uInC;uniform vec4 uEye,uSkyP,uSkyP2,uTr,uSta;uniform mat4 uSV,viewMatrix;uniform vec3 cameraPosition;
 float bd(float z){float a=min(abs(z),350.);return uB*(a*a+700.*(abs(z)-a));}
 float h1(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
 float h2(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -42,7 +42,7 @@ vec3 amb(vec3 n){vec3 c=mix(uEs,n.y>0.?uEu:uEd,abs(n.y));vec2 s=normalize(uSunR.
 // what a smooth surface mirrors: photo sky, a dark band of trees on the horizon, the ground below
 vec3 mirror(vec3 r,float ro){float w=.015+ro*.45;vec3 g=uEd*1.15,c;if(r.y>-w){c=sky(normalize(vec3(r.x,max(r.y,.004),r.z)),ro*7.);c=mix(mix(uEd*.7,uFogC,.25),c,smoothstep(.02-w,.055+w,r.y+.02*sin(atan(r.x,r.z)*23.)*(1.-ro)));c=mix(g,c,smoothstep(-w,w,r.y));}else c=g;return c;}
 // the train itself, seen in puddles, wet stone and window glass beside it
-vec3 beside(vec3 p,vec3 r,vec3 c){float x=abs(p.x)-uTr.x,s=sign(p.x);if(x<.1||r.x*s>-.02)return c;float t=x/(-r.x*s),y=p.y+r.y*t,z=p.z+r.z*t;float in_=smoothstep(uTr.y+.05,uTr.y-.25,y)*smoothstep(.45,.75,y)*smoothstep(.2,-1.,z)*smoothstep(-uTr.z,-uTr.z+1.,z)*uTr.w;if(in_<=0.)return c;float w=smoothstep(2.1,2.2,y)*smoothstep(3.25,3.1,y)*smoothstep(.06,.1,abs(fract(z/1.75)-.5));return mix(c,uBody*uEs*.8+uSpill*uBody*.4+w*(uSpill*3.4+uEs*.05),in_);}
+vec3 beside(vec3 p,vec3 r,vec3 c,float ro){float x=abs(p.x)-uTr.x,s=sign(p.x);if(x<.1||r.x*s>-.02)return c;float t=x/(-r.x*s),y=p.y+r.y*t,z=p.z+r.z*t,b=.03+t*(.02+ro*ro*2.4);float in_=smoothstep(uTr.y+.05+b,uTr.y-.25-b,y)*smoothstep(.45-b,.75+b,y)*smoothstep(.02,.16,-r.x*s)*smoothstep(.2,-1.,z)*smoothstep(-uTr.z,-uTr.z+1.,z)*uTr.w;if(in_<=0.)return c;float w=clamp((min(y+b,3.18)-max(y-b,2.15))/(2.*b),0.,1.)*mix(smoothstep(.05,.11,abs(fract(z/1.75)-.5)),.84,smoothstep(.10,.45,b));return mix(c,uBody*uEs*.8+uSpill*uBody*.4+w*(uSpill*3.4+uEs*.05),in_);}
 float vog(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 float shadow1(vec3 w){if(uSunC.r<.02)return 1.;vec3 q=w;q.x+=bd(w.z);vec4 s=uSV*vec4(q,1.);vec3 c=s.xyz*.5+.5;vec2 e=abs(s.xy);float k=smoothstep(.86,.98,max(e.x,e.y));if(k>=1.||c.z>1.)return 1.;return mix(texture(uSM,vec3(c.xy,c.z-.0012)),1.,k);}
 float shadow(vec3 w,vec3 n){if(uSunC.r<.02)return 1.;vec3 q=w;q.x+=bd(w.z);vec4 s=uSV*vec4(q+n*.05,1.);vec3 c=s.xyz*.5+.5;vec2 e=abs(s.xy);float k=smoothstep(.86,.98,max(e.x,e.y));if(k>=1.||c.z>1.)return 1.;
@@ -54,7 +54,7 @@ float under(vec3 p,vec3 n){float z=smoothstep(.8,-1.,p.z)*smoothstep(-uTr.z-1.,-
 float hall(vec3 p){return uSta.z==1.?smoothstep(uSta.y+5.,uSta.y-7.,abs(p.z-uSta.x))*smoothstep(20.5,18.5,abs(p.x-2.)):0.;}
 struct Srf{vec3 p,n,v,al;float ro,me,ao;vec3 em;float coat,dull;};
 vec3 lamp(vec3 L,vec3 c,Srf s,float ra){float d2=dot(L,L),d=sqrt(d2);L/=d;float nl=max(dot(s.n,L)*.7+.3,0.),at=1./(1.+d2)*pow(max(0.,1.-pow(d/ra,4.)),2.);vec3 h=normalize(L+s.v);float a=max(s.ro*s.ro,.03);return c*at*nl*(s.al*(1.-s.me)+(1.-s.dull)*mix(vec3(.04),s.al,s.me)*min(ggx(max(dot(s.n,h),0.),a)*.25,12.));}
-vec3 shade(Srf s){vec3 f0=mix(vec3(.04),s.al,s.me),r=reflect(-s.v,s.n);float nv=max(dot(s.n,s.v),0.),hh=hall(s.p),un=under(s.p,s.n),ao=s.ao*un;
+vec3 shade(Srf s){{vec3 a=dFdx(s.n),b=dFdy(s.n);float k=min(.30,.6*(dot(a,a)+dot(b,b)));s.ro=sqrt(sqrt(min(1.,s.ro*s.ro*s.ro*s.ro+k)));}vec3 f0=mix(vec3(.04),s.al,s.me),r=reflect(-s.v,s.n);float nv=max(dot(s.n,s.v),0.),hh=hall(s.p),un=under(s.p,s.n),ao=s.ao*un;
  float can=uSta.z==2.?smoothstep(uSta.y+2.,uSta.y-3.,abs(s.p.z-uSta.x))*smoothstep(-9.6,-8.6,s.p.x)*smoothstep(-1.9,-2.8,s.p.x)*step(s.p.y,5.1):0.;
  vec3 E=amb(s.n)*mix(1.,.46,hh)*mix(1.,.55+.2*max(0.,-s.n.y),can),c=s.al*(1.-s.me)*E*ao;
  float sh=shadow(s.p,s.n);if(hh>0.){vec3 q=s.p+uSun*(11.-s.p.y)/max(uSun.y,.12);float b=smoothstep(.03,.07,abs(fract((q.z-uSta.x)/1.5)-.5))*smoothstep(.02,.045,abs(fract((q.z-uSta.x)/12.)-.5))*smoothstep(.02,.06,abs(fract(q.x/2.4)-.5));sh*=mix(1.,b*.5,hh);}
@@ -71,7 +71,7 @@ vec3 shade(Srf s){vec3 f0=mix(vec3(.04),s.al,s.me),r=reflect(-s.v,s.n);float nv=
 #ifdef PHONE
  s.coat>.3?amb(r)*1.1:
 #endif
- mirror(r,s.ro))*mix(1.,.5,hh);float bs=smoothstep(.62,.28,s.ro)*step(s.dull,.5);if(bs>0.)mr=mix(mr,beside(s.p,r,mr),bs);c+=Fe*mr*so;
+ mirror(r,s.ro))*mix(1.,.5,hh);float bs=smoothstep(.62,.28,s.ro)*step(s.dull,.5);if(bs>0.)mr=mix(mr,beside(s.p,r,mr,s.ro),bs);c+=Fe*mr*so;
  if(s.coat>0.){float fc=.04+.96*pow(1.-nv,5.);c=c*(1.-fc*s.coat)+mirror(r,.03)*mix(1.,.5,hh)*fc*s.coat*so+uSunC*sh*step(0.,nl)*min(ggx(nh,.02)*.012,40.)*s.coat;}}
  if(uLamp.r+uSpill.r>.002){Srf q=s;
   if(uLamp.r>.002){vec3 lc=uLamp;if(uSta.z>0.&&abs(s.p.z-uSta.x)<uSta.y+14.){float z0=uSta.x+floor((s.p.z-uSta.x)/12.+.5)*12.;float hx=uSta.z==1.?1.:0.;for(int i=0;i<2;i++){float zz=z0+(i==0?0.:sign(s.p.z-z0)*12.);if(abs(zz-uSta.x)>uSta.y)continue;vec3 lp=hx>.5?vec3(-5.4,6.9,zz):uSta.z==2.?vec3(-4.4,5.05,zz-3.):vec3(-6.9,5.9,zz);c+=lamp(lp-s.p,lc*vec3(1.,1.02,1.05)*(hx>.5?.40:.24),q,30.)*ao;if(hx>.5)c+=lamp(vec3(9.9,6.9,zz)-s.p,lc*.40,q,30.)*ao;}}
@@ -85,7 +85,7 @@ vec3 air(vec3 d,float l){float e=max(d.y,0.),q=max(dot(d,uSunR),0.);vec3 c=sky(n
 vec3 fog(vec3 c,vec3 w){vec3 d=w-cameraPosition;float l=length(d),h=max(w.y,0.),de=uFog*(1.+.5*exp(-h*.2)),f=1.-exp(-de*de*l*l);f=mix(f,min(f,.35),hall(w)*.8);vec3 v=d/max(l,1e-3);float s=pow(max(dot(v,uSunR),0.),6.);c=mix(c,uFogC+uSunC*s*.10,f);if(l>200.)c=mix(c,air(v,2.),smoothstep(200.,760.,l)*.92);if(uSta.z==1.){float k=hall(cameraPosition)*(1.-exp(-l*.0065));c=mix(c,(uEu*.62+uSunC*.09+uLamp*.0035)*vec3(1.,.97,.92),k*.55);}return c;}
 // rain rings on flat wet ground
 vec2 rings(vec2 p){vec2 o=vec2(0.);for(int k=0;k<2;k++){vec2 q=p*(k==0?6.3:9.1)+float(k)*7.3,i=floor(q),f=fract(q)-.5;float s=h2(i),t=fract(uT*1.1+s*7.);vec2 c=(h22(i+3.)-.5)*.5;float d=length(f-c),r=t*.45;o+=normalize(f-c+1e-4)*sin((d-r)*46.)*exp(-abs(d-r)*26.)*(1.-t)*step(d,.48);}return o*uRain;}
-void weather(inout Srf s,float flat_){float up=s.n.y;if(uWet>.01){float w=uWet;s.al*=1.-.32*w*(1.-s.me);float pud=smoothstep(.52,.68,vn(s.p.xz*vec2(.45,.33)+vec2(0.,uD*.33))+w*.12-.06)*flat_*smoothstep(.9,.98,up);s.ro=mix(s.ro,mix(.34,.05,pud),w*smoothstep(.2,.9,up));if(pud>.01)s.n=normalize(mix(s.n,vec3(0.,1.,0.),pud*.9));if(uRain>.05&&up>.7&&distance(s.p,cameraPosition)<RINGS){vec2 g=rings(s.p.xz+vec2(0.,uD))*w*(.25+.5*pud)*.34*smoothstep(RINGS,RINGS*.3,distance(s.p,cameraPosition));s.n=normalize(s.n+vec3(g.x,0.,g.y));}}
+void weather(inout Srf s,float flat_){float up=s.n.y;if(uWet>.01){float w=uWet;s.al*=1.-.32*w*(1.-s.me);float pud=smoothstep(.52,.68,vn(s.p.xz*vec2(.45,.33)+vec2(0.,uD*.33))+w*.12-.06)*flat_*smoothstep(.9,.98,up);s.ro=mix(s.ro,mix(.34,.05,pud),w*smoothstep(.2,.9,up));s.n=normalize(mix(s.n,vec3(0.,1.,0.),max(pud*.94,w*.5*smoothstep(.75,.95,up))));if(uRain>.05&&up>.7&&distance(s.p,cameraPosition)<RINGS){vec2 g=rings(s.p.xz+vec2(0.,uD))*w*(.25+.5*pud)*.34*smoothstep(RINGS,RINGS*.3,distance(s.p,cameraPosition));s.n=normalize(s.n+vec3(g.x,0.,g.y));}}
  if(uSnow>.01){float n=vn(s.p.xz*3.+vec2(0.,uD*3.))*.25+vn(s.p.xz*.7+vec2(0.,uD*.7))*.35;float k=smoothstep(.35,.75,up+n*.35-.2+uSnow*.25)*uSnow;s.al=mix(s.al,vec3(.82,.86,.92),k);s.ro=mix(s.ro,.72,k);s.me*=1.-k;s.coat*=1.-k;s.ao=mix(s.ao,max(s.ao,.55),k*.5);}}
 `;
 export const OUT=`layout(location=0) out vec4 oC;

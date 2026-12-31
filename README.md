@@ -20,6 +20,7 @@ Open http://localhost:8000. There is no build step: three.js loads from a CDN at
 | `world.js` | Ground, track, plants, houses, bridges, stations |
 | `trains.js` | Puts the five prebuilt trains together |
 | `sky.js` | Sun, sky photos, rain and snow |
+| `air.js` | Glowing lamps and headlights in fog and rain, spray from the wheels |
 | `post.js` | Glow, film look, motion blur, rain on the windscreen |
 | `signs.js` | Train displays, station signs, departure board, clock, driver's displays |
 | `sound.js` | Synthesised train sounds |

@@ -95,7 +95,7 @@ def house(w,d,fl,g,wc,rc,seed,shut=None,dorm=False):
         for x,y,a,b in F+[]:
             for q in(x-.32,x+a+.32):L+=[box(.56,b+.06,.05,q-w/2,y+b/2,s*(d/2+.03),.008,shut,SATIN) for s in(1,-1)]
     L+=[four(wall(w,h,F2,wc,g),wall(d,h,S_,wc),w,d),box(w+.1,.5,d+.1,0,.2,0,.02,0x8f8a80,CONC)]+gable(w,d,h,g,rc)
-    L+=[box(.55,1.7,.55,w*.22,h+g*.75,d*.18,.02,0x7c4a38,BRICK),box(.68,.08,.68,w*.22,h+g*.75+.87,d*.18,.01,0x6d6a66,CONC),box(1.1,2.1,.07,-w/2+1.7,1.35,d/2+.02,.01,0x5a4632,SATIN),box(1.6,.16,.9,-w/2+1.7,.32,d/2+.45,.02,0x9a958b,CONC),box(1.8,.07,1.0,-w/2+1.7,2.65,d/2+.5,.02,rc,SATIN)]
+    L+=[box(.55,1.7,.55,w*.22,h+g*.75,d*.18,.02,0x7c4a38,BRICK),box(.68,.08,.68,w*.22,h+g*.75+.87,d*.18,.01,0x6d6a66,CONC),box(1.1,2.1,.07,-w/2+1.7,1.35,d/2+.034,.01,0x5a4632,SATIN),box(1.6,.16,.9,-w/2+1.7,.32,d/2+.45,.02,0x9a958b,CONC),box(1.8,.07,1.0,-w/2+1.7,2.65,d/2+.5,.02,rc,SATIN)]
     if dorm:
         for z in(-d*.22,d*.22):
             y=h+g*.28;x=w/2*.62;L+=[wall(1.7,1.35,[(.35,.25,1.0,.95)],0x6d675f,k=SATIN).move(-.85,0,0).rot('y',pi/2).move(x+.55,y,z),box(2.2,.1,2.1,x-.35,y+1.42,z,.02,0x5a5f64,SATIN)]

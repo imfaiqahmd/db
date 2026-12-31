@@ -4,21 +4,23 @@ import {U,WORLD,SM,pack} from './gl.js';
 import {world,kit,fill,C} from './world.js';
 import {makeSky} from './sky.js';
 import {makePost} from './post.js';
+import {makeAir} from './air.js';
 import {build,dispose,fetchTrain,KIND} from './trains.js';
 import {makeSigns,makeDash} from './signs.js';
 import * as sound from './sound.js';
 export {sound};
 const phone=matchMedia('(pointer:coarse)').matches;
-let R,scene,cam,post,sky,W,signs,dash,cab,train,el,raf=0,last=0,dist=0,v=0,st={},pv=0,acc=0,door=0,doorT=0,plat=false,first=true,ready=null,hurry=false,onP=null,step_=0,kind='',sz=1e4,name='',sm,smC,noSM,frames=0,kNow=2,opening=0;
+let R,scene,cam,post,sky,haze,W,signs,dash,cab,train,el,raf=0,last=0,dist=0,v=0,st={},pv=0,acc=0,door=0,doorT=0,plat=false,first=true,ready=null,hurry=false,onP=null,step_=0,kind='',sz=1e4,name='',sm,smC,noSM,frames=0,kNow=2,opening=0;
 const orb={a:.62,e:.12,r:27,ta:.62,te:.12,tr:27,mode:'orbit',focus:-9,tf:-9,k:1.5,user:-1e9,view:'corner'};
 // ---- give the page a breath between steps, and wait while someone is moving the map
 const STEPS=17,nap=async()=>{step_++;onP?.(Math.min(99,Math.round(step_/STEPS*100)));do await new Promise(r=>setTimeout(r,hurry?0:14));while(!hurry&&globalThis.abfahrtBusy>performance.now())};
 // ---- resolution follows the frame rate, without rebuilding anything
-const Qs=[1,.88,.77,.66,.56],ql={i:0,t:0,n:0,bad:0,cap:0,calm:0,was:0,flat:0,rest:0,fixed:false};
+const Qs=[1,.88,.77,.66,.56],ql={i:0,t:0,n:0,bad:0,cap:0,calm:0,was:0,flat:0,rest:0,wait:2e4,fixed:false};
 function pace(raw){if(ql.fixed||raw>.25||performance.now()<ql.rest)return;ql.t+=raw;ql.n++;if(raw>.026)ql.bad++;if(ql.n<45)return;const avg=ql.t/ql.n;
  if(avg>.0205||ql.bad>9){ql.calm=0;if(ql.was&&avg>ql.was*.94)ql.flat++;else ql.flat=0;
-  // fewer pixels did not help: the device itself holds 30 (warm, or low-power mode). Settle in the middle, let it cool, try again
-  if(ql.flat>1){ql.i=2;ql.was=ql.flat=ql.cap=0;ql.rest=performance.now()+2e4}else if(ql.i<Qs.length-1){ql.was=avg;ql.i++;ql.cap=Math.max(ql.cap,ql.i-1)}}
+  // fewer pixels did not help: the device itself holds 30 (warm, or low-power mode). Settle in the middle, let it cool, try again,
+  // each time after a longer while: every change of sharpness can be seen
+  if(ql.flat>1){ql.i=2;ql.was=ql.flat=ql.cap=0;ql.rest=performance.now()+ql.wait;ql.wait*=4}else if(ql.i<Qs.length-1){ql.was=avg;ql.i++;ql.cap=Math.max(ql.cap,ql.i-1)}}
  else{ql.was=0;if(avg<.0175&&++ql.calm>14&&ql.i>ql.cap){ql.i--;ql.calm=0}}ql.t=ql.n=ql.bad=0}
 export function quality(i){ql.i=i;ql.fixed=true}
 let dprMax=phone?1.75:1.6;
@@ -69,6 +71,7 @@ function draw(n,dt){
   const p=v3.copy(cam.position).addScaledVector(sky.sunR,500).project(cam),on=p.z<1&&Math.abs(p.x)<1.2&&Math.abs(p.y)<1.2&&e>-1.5?L.sun*(kind==='hall'&&near&&Math.abs(cam.position.z-sz)<78?0:1):0;flr+=(on-flr)*Math.min(1,dt*3);u.uSun2.value.set(p.x*.5+.5,p.y*.5+.5,flr);u.uTint.value.copy(U.uSunC.value).multiplyScalar(.4);
   if(!phone){u.uVP.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);u.uInv.value.copy(u.uVP.value).invert();u.uSp.value.set(Math.min(v*rate,80)*.0105,train.userData.length,U.uB.value,0)}}
  U.uTr.value.set(train.userData.K.hw,train.userData.K.H+Y0,inCab?train.userData.length:train.userData.length,1);first=first&&!U.uSky.value;
+ U.uPx.value=2*Math.tan(cam.fov*Math.PI/360)/(el.height*Qs[ql.i]);haze.update(dt,X,v,train.userData.length,{cab:inCab,first,off:ql.i>3||off_.air});
  pickSeen(first||frames<4);for(let i=0;i<rep;i++){if(!off_.sh)shadows();frame(dt)}}
 const off_={};
 /** measures this device: each part is switched off in turn, every picture is drawn three times so the limit shows */
@@ -85,7 +88,7 @@ async function setTrain(k){const T=await build(k,phone?46:80);if(train){scene.re
 export function prepare(canvas){return ready??=(async()=>{el=canvas;R=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,depth:false,stencil:false,powerPreference:'high-performance'});R.toneMapping=THREE.NoToneMapping;R.outputColorSpace=THREE.LinearSRGBColorSpace;R.autoClear=false;R.setClearColor(0,1);R.setPixelRatio(1);R.info.autoReset=false;
  SM.n=phone?4:9;SM.px=phone?.0016:.0011;scene=new THREE.Scene();{const a=scene.add.bind(scene),S0=new THREE.Sphere();scene.add=(...l)=>{for(const o of l)o.traverse(q=>{if(q.geometry)q.geometry.boundingSphere=S0});return a(...l)}}scene.matrixWorldAutoUpdate=false;cam=new THREE.PerspectiveCamera(32,1,.25,1600);const s=phone?1024:2560;if(phone)SM.defs={PHONE:1,LDR:1};sm=new THREE.WebGLRenderTarget(s,s,{depthBuffer:true,generateMipmaps:false});sm.depthTexture=new THREE.DepthTexture(s,s,THREE.UnsignedIntType);sm.depthTexture.compareFunction=THREE.LessEqualCompare;sm.depthTexture.minFilter=sm.depthTexture.magFilter=THREE.LinearFilter;{const q=new THREE.WebGLRenderTarget(4,4,{depthBuffer:true,generateMipmaps:false});noSM=q.depthTexture=new THREE.DepthTexture(4,4,THREE.UnsignedIntType);noSM.compareFunction=THREE.LessEqualCompare;noSM.minFilter=noSM.magFilter=THREE.LinearFilter;R.setRenderTarget(q);R.clear();R.setRenderTarget(null)}U.uSM.value=sm.depthTexture;smC=new THREE.OrthographicCamera();smC.layers.set(1);
  post=makePost(R,{motion:!phone,phone});signs=makeSigns();dash=makeDash();U.uSign.value=signs.tex;await nap();
- const cabP=pack('cab.bin'),tr=fetchTrain(kNow);W=await world(scene,phone,nap);sky=await makeSky(scene,phone,nap);sky.thunder=()=>sound.thunder();await sky.preload(st.sun?.[0]??10,st.w?.cloud??.2,st.w?.fog??0);await nap();
+ const cabP=pack('cab.bin'),tr=fetchTrain(kNow);W=await world(scene,phone,nap);sky=await makeSky(scene,phone,nap);sky.thunder=()=>sound.thunder();haze=makeAir(scene,phone);await sky.preload(st.sun?.[0]??10,st.w?.cloud??.2,st.w?.fog??0);await nap();
  cab=kit((await cabP).cab,[[0,0,0,1,0]],[0,0,9,0],[0,0,0],{mask:0,tint:[2.1,2.1,2.1],uniforms:{uSign:{value:dash.tex}}});cab.visible=false;scene.add(cab);await tr;await setTrain(kNow);input();await nap();
  // textures first, one per step; then the shaders; then one hidden frame with everything switched on
  for(const t of[...W.tex,signs.tex,dash.tex,U.uSky.value].filter(Boolean)){R.initTexture(t);await nap()}

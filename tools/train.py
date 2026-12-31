@@ -151,7 +151,7 @@ def car(K,cab,lamps):
                         if int(z)%2:IN+=[box(.75,.16,1.8,s*.9,f+.5,z+.4,.03,0xe6e2d8,SEAT),box(.75,.16,1.8,s*.9,f+1.35,z+.4,.03,0xe6e2d8,SEAT),box(.8,c-f,.04,s*.95,(c+f)/2,z-.7,.004,0x8a6a48,INT)]
                     else:
                         for x in(.44,.95):
-                            x=x*hw/1.45*s;IN+=[box(.45,.13,.46,x,f+.45,z,0,K['seat'],SEAT),box(.45,.6,.12,x,f+.78,z-e*.23,0,K['seat'],SEAT),box(.3,.2,.1,x,f+1.15,z-e*.24,0,0xd9dde0,SEAT)]
+                            x=x*hw/1.45*s;IN+=[box(.45,.13,.46,x,f+.45,z,0,K['seat'],SEAT),box(.45,.6,.12,x,f+.78,z-e*.23,0,K['seat'],SEAT),box(.3,.2,.09,x,f+1.187,z-e*.23,0,0xd9dde0,SEAT)]
                         IN.append(box(.9*hw/1.45,.32,.36,s*.7*hw/1.45,f+.24,z,.01,0x53585f,INT))
                 z+=1.0
         for z,w in D:
