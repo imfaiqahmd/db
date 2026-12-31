@@ -18,6 +18,7 @@ Open http://localhost:8000. There is no build step: three.js, postprocessing and
 | `ride.js` | 3D scene, camera, stations, post-processing |
 | `trains.js` | The five train models, built in code |
 | `sky.js` | Sun, sky, light and weather |
+| `post.js` | Motion blur, lens and film look |
 | `sound.js` | Synthesised train sounds |
 | `day.json` | Stations, tracks, trains, rivers and towns, one record per line |
 
