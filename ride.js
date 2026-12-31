@@ -1,6 +1,6 @@
 // 3D ride view: night scene, camera and post-processing. The trains themselves are in trains.js.
 import * as THREE from 'three';
-import {EffectComposer,RenderPass,EffectPass,BloomEffect,SMAAEffect,ToneMappingEffect,ToneMappingMode,VignetteEffect} from 'postprocessing';
+import {Effect,BlendFunction,EffectComposer,RenderPass,EffectPass,BloomEffect,SMAAEffect,ToneMappingEffect,ToneMappingMode,VignetteEffect} from 'postprocessing';
 import {N8AOPostPass} from 'n8ao';
 import {build,KIND} from './trains.js';
 let R,scene,cam,comp,ao,moon,el,train,tiles=[],lamps=[],scroll=[],station,signs=[],spill,raf=0,last=0,dist=0,v=0,st={kmh:0,stop:null},sz=-999,tier=2,slow=0,seen=0;
@@ -64,8 +64,12 @@ function name(n){const t=tex(can(1024,146,(g)=>{g.fillStyle='#14306b';g.fillRect
 function light(T){ // warm light from every window falling beside the track
  spill?.traverse(o=>{o.material?.map?.dispose();o.material?.dispose();o.geometry?.dispose()});if(spill)scene.remove(spill);spill=new THREE.Group();const K=T.userData.K,L=K.len+.42,c=can(1024,128,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);g.filter='blur(7px)';for(const[z,,W]of T.userData.windows){const r=g.createLinearGradient(0,h,0,0);r.addColorStop(0,'#ffcf90');r.addColorStop(.35,'#a87b45');r.addColorStop(1,'#000');g.fillStyle=r;const a=z/L*w,b=(z+W)/L*w;g.beginPath();g.moveTo(a,h+9);g.lineTo(b,h+9);g.lineTo(b+12,h*.1);g.lineTo(a-12,h*.1);g.fill()}}),t=tex(c,1,[K.cars,1]);
  for(const s of[1,-1]){const m=new THREE.Mesh(new THREE.PlaneGeometry(L*K.cars,3.4),new THREE.MeshBasicMaterial({map:t,blending:THREE.AdditiveBlending,transparent:true,opacity:K.id==='night'?.07:.3,depthWrite:false,side:THREE.DoubleSide}));m.rotation.set(-Math.PI/2,0,s>0?-Math.PI/2:Math.PI/2);m.position.set(s*3.25,.3,-L*K.cars/2);if(s<0)m.position.y=.11;spill.add(m)}scene.add(spill)}
+// Bloom spreads a single invalid pixel over the whole frame and turns it black, so clean the
+// image first. SET matters: normal blending would mix the invalid value back in.
+class Clean extends Effect{constructor(){super('Clean',`void mainImage(const in vec4 c,const in vec2 uv,out vec4 o){vec3 v=c.rgb;bvec3 bad=isnan(v);if(any(bad))v=vec3(0.);o=vec4(clamp(v,0.,24.),1.);}`,{blendFunction:BlendFunction.SET})}}
 function pipeline(){comp?.dispose();const hf=THREE.HalfFloatType;comp=new EffectComposer(R,{frameBufferType:hf,multisampling:0});comp.addPass(new RenderPass(scene,cam));ao=null;
  if(tier>1){ao=new N8AOPostPass(scene,cam,512,512);Object.assign(ao.configuration,{aoRadius:1.1,distanceFalloff:.8,intensity:2.6,gammaCorrection:false,halfRes:true});ao.setQualityMode('Medium');comp.addPass(ao)}
+ comp.addPass(new EffectPass(cam,new Clean()));
  const fx=[new BloomEffect({mipmapBlur:true,luminanceThreshold:1.35,luminanceSmoothing:.25,intensity:.85,radius:.72}),new ToneMappingEffect({mode:ToneMappingMode.ACES_FILMIC}),new VignetteEffect({darkness:.42,offset:.28})];comp.addPass(new EffectPass(cam,...fx));if(tier>0)comp.addPass(new EffectPass(cam,new SMAAEffect()));
  moon.castShadow=tier>0;moon.shadow.mapSize.setScalar(tier>1?2048:1024);moon.shadow.map?.dispose();moon.shadow.map=null;for(const l of lamps)l.visible=tier>0;size()}
 function size(){const w=el.clientWidth,h=el.clientHeight;if(!w||!h||!comp)return;R.setPixelRatio(Math.min(devicePixelRatio||1,[1,1.5,2][tier]));cam.aspect=w/h;cam.updateProjectionMatrix();comp.setSize(w,h,false)}

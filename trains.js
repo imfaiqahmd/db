@@ -14,7 +14,9 @@ export const KIND=[
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const rbox=(w,h,d,x,y,z,r=.04,s=2)=>new RoundedBoxGeometry(w,h,d,s,Math.min(r,w/2.01,h/2.01,d/2.01)).translate(x,y,z);
 const flat=g=>{const o=g.index?g.toNonIndexed():g;for(const k of Object.keys(o.attributes))if(!['position','normal'].includes(k))o.deleteAttribute(k);o.clearGroups();return o};
-const merge=a=>mergeGeometries(a.map(flat));
+// Triangles that shrink to a point have no direction; give them one, or they light as invalid pixels
+const mend=g=>{const n=g.attributes.normal;let c=0;for(let i=0;i<n.count;i++){const l=Math.hypot(n.getX(i),n.getY(i),n.getZ(i));if(!(l>1e-4)){n.setXYZ(i,0,0,1);c++}}g.userData.mended=c;return g};
+const merge=a=>mend(mergeGeometries(a.map(flat)));
 const tube=(a,b,r)=>{const d=V().subVectors(b,a),l=d.length(),g=new THREE.CylinderGeometry(r,r,l,10);g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0,1,0),d.normalize()));return g.translate((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2)};
 const rr=(P,x,y,w,h,r)=>{const p=new P;p.moveTo(x+r,y);p.lineTo(x+w-r,y);p.absarc(x+w-r,y+r,r,-Math.PI/2,0);p.lineTo(x+w,y+h-r);p.absarc(x+w-r,y+h-r,r,0,Math.PI/2);p.lineTo(x+r,y+h);p.absarc(x+r,y+h-r,r,Math.PI/2,Math.PI);p.lineTo(x,y+r);p.absarc(x+r,y+r,r,Math.PI,Math.PI*1.5);return p};
 // a drawing in (z,y) placed on the right or left wall, thickness d, outer face at x
