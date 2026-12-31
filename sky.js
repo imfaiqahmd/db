@@ -1,0 +1,46 @@
+// Sky, daylight and weather. Everything is driven by the sun's real height and the current weather.
+import * as THREE from 'three';
+export const env={uB:{value:0},uTown:{value:.1},uWood:{value:1},uR:{value:new THREE.Vector2(1e5,0)},uS:{value:new THREE.Vector2(0,1e4)},uWet:{value:0},uSnow:{value:0},uNight:{value:1},uLit:{value:.4},uT:{value:0},uD:{value:0}};
+const C=h=>new THREE.Color(h);
+// sun height in degrees: zenith, horizon, sunlight, strength, sky fill, ground fill, fill strength
+const KEY=[[-18,'#040813','#101a32','#000000',0,'#6f8cd0','#1a2026',.42],[-9,'#0a1838','#28385f','#000000',0,'#7089c8','#1d2229',.5],[-4,'#1a3263','#8d6a80','#000000',0,'#8b8fc4','#2a2a30',.8],[0,'#2b4f8c','#ea9468','#ff8246',.7,'#b09ab8','#3a3432',1.15],[5,'#3f72ba','#f0c096','#ffb06c',2.3,'#b9c2dc','#524b40',1.5],[14,'#2f74cc','#93bfe8','#ffe0b6',3.3,'#c3d8f2','#6b6552',1.8],[45,'#2467c8','#9fcaee','#fff3e2',4,'#cfe2f7','#78725c',2]].map(k=>k.map((v,i)=>typeof v==='string'?C(v):v));
+export function daylight(e,cloud){let i=0;while(i<KEY.length-2&&e>KEY[i+1][0])i++;const a=KEY[i],b=KEY[i+1],k=Math.max(0,Math.min(1,(e-a[0])/(b[0]-a[0]))),m=j=>a[j]instanceof THREE.Color?a[j].clone().lerp(b[j],k):a[j]+(b[j]-a[j])*k,r={zen:m(1),hor:m(2),sun:m(3),I:m(4),up:m(5),dn:m(6),H:m(7),night:1-THREE.MathUtils.smoothstep(e,-7,1.5)};
+ const grey=(c,q)=>{const l=c.r*.2126+c.g*.7152+c.b*.0722;return c.lerp(new THREE.Color(l*.94,l,l*1.06),q)};grey(r.zen,cloud*.85);r.zen.lerp(r.hor,cloud*.45);grey(r.hor,cloud*.75);r.hor.multiplyScalar(1-cloud*.18);const day=1-r.night;r.I*=(1-cloud*.9)*(1+.75*day);r.H*=(1+cloud*.25)*(1+.75*day);return r}
+const domeMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,depthTest:true,fog:false,uniforms:{zen:{value:C('#040813')},hor:{value:C('#101a32')},sunC:{value:C('#000')},sun:{value:new THREE.Vector3(0,-1,0)},moon:{value:new THREE.Vector3(-.45,.36,-.8).normalize()},night:env.uNight,cloud:{value:.2},uT:env.uT,flash:{value:0}},
+ vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`varying vec3 vP;uniform vec3 zen,hor,sunC,sun,moon;uniform float night,cloud,uT,flash;
+float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float h3(vec3 p){return fract(sin(dot(p,vec3(12.99,78.23,37.72)))*43758.5453);}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
+float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n2(p);p=p*2.03+7.1;a*=.5;}return s;}
+void main(){vec3 d=normalize(vP);float h=max(d.y,0.);vec3 c=mix(hor,zen,pow(h,.42));float s=max(dot(d,sun),0.),q=1.-cloud*.85;
+c+=sunC*(pow(s,5.)*.22+pow(s,48.)*.45)*q;c+=sunC*smoothstep(.99955,.99985,s)*14.*q*q;
+vec3 g=d*170.,gi=floor(g);float st=h3(gi);vec3 gf=fract(g)-.5;c+=step(.9925,st)*smoothstep(.34,0.,length(gf))*(.35+h3(gi+3.)*1.1)*night*q*smoothstep(0.,.12,h);
+float mo=max(dot(d,moon),0.);c+=(smoothstep(.99972,.99984,mo)*vec3(1.9,2.,2.2)+pow(mo,90.)*vec3(.09,.12,.2))*night*q;
+if(d.y>.0){vec2 u=d.xz/(d.y+.16);float n=fb(u*.9+uT*.004),m=fb(u*.9+sun.xz*.12+uT*.004),e=mix(.72,.18,cloud),v=smoothstep(e,e+.3,n)*smoothstep(.0,.12,h)*(.35+cloud*.65);
+vec3 lit=hor*1.05+sunC*.5*q+.02,sh=mix(zen,hor,.5)*mix(.8,.62,cloud);c=mix(c,mix(sh,lit,clamp(.55+(n-m)*3.,0.,1.)),v);}
+c+=flash*vec3(.7,.75,1.);gl_FragColor=vec4(c,1.);}`});
+export function makeSky(scene,R){const dome=new THREE.Mesh(new THREE.SphereGeometry(900,48,32),domeMat);dome.renderOrder=-1;dome.frustumCulled=false;scene.add(dome);
+ const hemi=new THREE.HemisphereLight(0xffffff,0x222222,.4),key=new THREE.DirectionalLight(0xffffff,1);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-60,right:60,top:46,bottom:-46,near:1,far:230});key.shadow.bias=-.0012;key.shadow.normalBias=.14;key.shadow.radius=5;key.target.position.set(0,0,-20);scene.add(hemi,key,key.target);
+ scene.fog=new THREE.FogExp2(0x101a30,.004);
+ // reflections: the same sky, a dark ground, and soft light strips at night so the paint keeps its highlights
+ const es=new THREE.Scene(),ed=new THREE.Mesh(new THREE.SphereGeometry(60,32,16),domeMat),eg=new THREE.Mesh(new THREE.BoxGeometry(110,1,110),new THREE.MeshBasicMaterial({color:0x10151a}));eg.position.y=-6;es.add(ed,eg);const strips=[[5,.6,90,0xbcd2ff,5,17,23,0],[1,3.4,80,0x8fb0ff,1.5,34,13,0],[5,.6,90,0xbcd2ff,2.6,-19,22,0],[1,1.3,90,0xffb870,2.4,38,1.6,0],[1,1.3,90,0xffb870,1.6,-38,1.6,0]].map(([w,h,d,c,k,x,y,z])=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial());m.position.set(x,y,z);m.userData.c=C(c).multiplyScalar(k);es.add(m);return m});
+ const pm=new THREE.PMREMGenerator(R);let rt=null,was='';
+ // weather particles live in a box around the camera
+ const N=9000,P=new Float32Array(N*6),S=new Float32Array(N*2);for(let i=0;i<N;i++){const x=Math.random()*44,y=Math.random()*22,z=Math.random()*44;P.set([x,y,z,x,y,z],i*6);S.set([0,1],i*2)}
+ const pu={off:{value:new THREE.Vector3()},vel:{value:new THREE.Vector3()},cam:{value:new THREE.Vector3()},can:{value:0},col:{value:C('#fff')},a:{value:0},uT:env.uT,px:{value:1}},VS=`uniform vec3 off,vel,cam;uniform float uT,px;varying float vA;varying vec3 vW;vec3 pl(vec3 p){vec3 b=vec3(44.,22.,44.);return cam+mod(p+off-cam,b)-b*.5+vec3(0.,3.,0.);}`,FC=`uniform float can;varying vec3 vW;float dry(){return can>.5&&vW.x<-2.9&&vW.x>-8.3&&vW.y<4.8?0.:1.;}`;
+ const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.BufferAttribute(P,3));rg.setAttribute('e',new THREE.BufferAttribute(S,1));
+ const rain=new THREE.LineSegments(rg,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:pu,vertexShader:VS+'attribute float e;void main(){vec3 p=pl(position)-vel*.028*e;vW=p;vec4 m=viewMatrix*vec4(p,1.);vA=smoothstep(1.,4.,-m.z)*(1.-smoothstep(16.,24.,-m.z))*(1.-e*.7);gl_Position=projectionMatrix*m;}',fragmentShader:FC+'varying float vA;uniform vec3 col;uniform float a;void main(){gl_FragColor=vec4(col,vA*a*dry());}'}));
+ const sg=new THREE.BufferGeometry(),Q=new Float32Array(7000*3).map((_,i)=>Math.random()*(i%3===1?22:44));sg.setAttribute('position',new THREE.BufferAttribute(Q,3));
+ const snow=new THREE.Points(sg,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:pu,vertexShader:VS+'void main(){vec3 q=position+vec3(sin(uT*.9+position.x*3.),0.,cos(uT*.8+position.z*2.))*.4;vec3 p=pl(q);vW=p;vec4 m=viewMatrix*vec4(p,1.);vA=smoothstep(1.,3.,-m.z)*(1.-smoothstep(18.,25.,-m.z));gl_Position=projectionMatrix*m;gl_PointSize=px*(.7+fract(position.x*7.)*.8)/-m.z;}',fragmentShader:FC+'varying float vA;uniform vec3 col;uniform float a;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(col*1.15,(1.-smoothstep(.3,1.,d))*vA*a*dry());}'}));
+ for(const m of[rain,snow]){m.frustumCulled=false;m.renderOrder=6;m.visible=false;scene.add(m)}
+ const W={cloud:.25,rain:0,snow:0,fog:0,wind:2,cover:0,storm:0},ease=(k,to,dt)=>W[k]+=((to??0)-W[k])*Math.min(1,dt*.35);let flash=0,nextF=4,first=true;
+ return{key,W,L:null,update(dt,e,rel,w={},v,cam,can,h,moonOn){if(first){Object.assign(W,{cloud:.25},w);first=false}for(const k in W)ease(k,w[k]??(k==='cloud'?.25:k==='wind'?2:0),dt);
+  const L=this.L=daylight(e,W.cloud),r=e*Math.PI/180,a=rel;domeMat.uniforms.sun.value.set(-Math.sin(a)*Math.cos(r),Math.sin(r),Math.cos(a)*Math.cos(r));domeMat.uniforms.zen.value.copy(L.zen);domeMat.uniforms.hor.value.copy(L.hor);domeMat.uniforms.sunC.value.copy(L.sun).multiplyScalar(e>-3?1:0);domeMat.uniforms.cloud.value=W.cloud;env.uNight.value=L.night;
+  const day=e>-1.5;key.color.copy(day?L.sun:C('#b9ccff'));key.intensity=day?L.I*Math.min(1,(e+1.5)/2.5):1.45*L.night*(1-W.cloud*.55)*Math.min(1,(-1.5-e)/3);const kd=day?domeMat.uniforms.sun.value:new THREE.Vector3(46,62,38).normalize();key.position.set(kd.x*100,Math.max(kd.y,.09)*100,kd.z*100-20);
+  hemi.color.copy(L.up);hemi.groundColor.copy(L.dn).lerp(C('#cfd8e4'),W.cover*.6);hemi.intensity=L.H;
+  scene.fog.color.copy(L.hor);const base=.0022+L.night*.002+W.cloud*.0004;scene.fog.density=base+W.fog*.017+W.rain*.0028+W.snow*.005;
+  env.uWet.value=Math.min(1,W.rain*2.2);env.uSnow.value=W.cover;
+  if(W.storm>.4&&(nextF-=dt)<0){flash=1;nextF=5+Math.random()*12;this.thunder?.()}flash*=Math.exp(-dt*7);domeMat.uniforms.flash.value=flash;hemi.intensity+=flash*5;
+  pu.cam.value.copy(cam.position);pu.can.value=can?1:0;pu.px.value=h*.055;const wx=W.wind*.35,fall=W.snow>W.rain?1.5:10;pu.vel.value.set(wx,-fall,-v);pu.off.value.x+=wx*dt;pu.off.value.y-=fall*dt;pu.off.value.z-=v*dt;for(const c of['x','y','z'])pu.off.value[c]%=c==='y'?2200:4400;pu.col.value.copy(L.hor).lerp(C('#fff'),.35).multiplyScalar(1+L.night*1.4);
+  rain.visible=W.rain>.03&&W.rain>=W.snow;snow.visible=W.snow>.03&&W.snow>W.rain;pu.a.value=rain.visible?.16+W.rain*.3:.9;rg.setDrawRange(0,Math.round(N*Math.min(1,.15+W.rain))*2);sg.setDrawRange(0,Math.round(7000*Math.min(1,.2+W.snow)));
+  const now=[Math.round(e/1.5),Math.round(W.cloud*5),Math.round(a*3)].join();if(now!==was){was=now;for(const s of strips)s.material.color.copy(s.userData.c).multiplyScalar(L.night);eg.material.color.copy(L.dn).multiplyScalar(.35);const o=rt;rt=pm.fromScene(es,.012,.1,200);scene.environment=rt.texture;o?.dispose()}scene.environmentIntensity=.5+(1-L.night)*.6}}}
