@@ -29,14 +29,14 @@ def hall():
     L=[];c=0x3f5260;n=22;T=np.linspace(0,pi,n+1)
     for z in(0,):
         for a,b in zip(T,T[1:]):
-            L+=[bar(ha(a,HR),ha(b,HR),.2,.16,c,SATIN,up=(0,0,1)),bar(ha(a,HR-1.15),ha(b,HR-1.15),.16,.14,c,SATIN,up=(0,0,1))]
+            L+=[bar(ha(a,HR),ha(b,HR),.2,.16,c,SATIN,up=(0,0,1),bv=0),bar(ha(a,HR-1.15),ha(b,HR-1.15),.16,.14,c,SATIN,up=(0,0,1),bv=0)]
         for i,a in enumerate(T):
-            if 0<i<n:L.append(bar(ha(a,HR-1.15),ha(a,HR),.07,.07,c,SATIN,up=(0,0,1)))
-            if i<n:L.append(bar(ha(a,HR-1.15),ha(T[i+1],HR),.05,.05,c,SATIN,up=(0,0,1)) if i%2 else bar(ha(a,HR),ha(T[i+1],HR-1.15),.05,.05,c,SATIN,up=(0,0,1)))
+            if 0<i<n:L.append(bar(ha(a,HR-1.15),ha(a,HR),.07,.07,c,SATIN,up=(0,0,1),bv=0))
+            if i<n:L.append(bar(ha(a,HR-1.15),ha(T[i+1],HR),.05,.05,c,SATIN,up=(0,0,1),bv=0) if i%2 else bar(ha(a,HR),ha(T[i+1],HR-1.15),.05,.05,c,SATIN,up=(0,0,1),bv=0))
         for s in(0,pi):
             p=ha(s,HR-.55);L+=[box(1.5,HB+1.6,.95,p[0],HB/2-.6,0,.05,0x8d7f6e,BRICK),box(1.75,.4,1.2,p[0],HB+.25,0,.05,0xb0a693,CONC),box(1.75,.5,1.2,p[0],.95,0,.05,0xb0a693,CONC)]
     for i in range(1,n):
-        p=ha(T[i],HR+.05);L.append(bar((p[0],p[1],-6),(p[0],p[1],6),.12,.18,c,SATIN))
+        p=ha(T[i],HR+.05);L.append(bar((p[0],p[1],-6),(p[0],p[1],6),.12,.18,c,SATIN,bv=0))
     for z in np.arange(-6,6,1.5):
         for a,b in zip(T,T[1:]):L.append(bar(ha(a,HR+.16)+[0,0,z],ha(b,HR+.16)+[0,0,z],.045,.05,0x53626d,SATIN,up=(0,0,1),bv=0))
     # side walls: brick with tall arched windows

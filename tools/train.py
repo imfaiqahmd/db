@@ -183,6 +183,45 @@ def car(K,cab,lamps):
     meta=dict(bz=[round(x,3) for x in bz],D=[[round(a,3),b] for a,b in D],W=[[round(w[0],3),w[1],w[2],w[3]] for w in W],dt=dt)
     if cab:nose(K,sec,B,GL,IN,lamps,meta)
     return B,GL,IN,meta
+def low(K,cab):
+    L=K['len'];w0,w1=K['wall'];hw=K['hw'];H=K['H'];W,D=layout(K,cab);z1=L-K['nose'] if cab else L-.04;dt=3.0 if K['id']!='dd' else 2.32;loco=K['id']=='night' and cab
+    f=section(K,3);keep=[i for i,p in enumerate(f) if i%3==0 or any(abs(p[1]-y)<1e-6 for y in cuts(K)) or abs(p[1]-w0)<1e-6 or abs(p[1]-w1)<1e-6 or abs(p[0])<1e-6];sec=f[keep];ys=sec[:,1]
+    B=[loft([[(p[0],p[1],z) for p in sec] for z in(.04,z1)],ys,K)];cp=np.c_[sec[:,0]*.985,K['skirt']+(ys-K['skirt'])*.985];e=plate(cp,(),0x14161a);B.append(e.copy().rot('y',pi).move(0,0,.04))
+    if not cab:B.append(e.copy().move(0,0,z1))
+    d=[]
+    for y in sorted({w[1] for w in W}):
+        g=[]
+        for w in sorted([w for w in W if w[1]==y]):
+            if g and w[0]-(g[-1][-1][0]+g[-1][-1][2])<.35:g[-1].append(w)
+            else:g.append([w])
+        for q in g:
+            if K['band']:d.append(plate(rr(q[0][0]-.13,y-.12,q[-1][0]+q[-1][2]+.26-q[0][0],q[0][3]+.24,.17,2),(),0x050709,GLOSS))
+            for w in q:d.append(plate(rr(w[0],y,w[2],w[3],.11,1),(),0xffffff,GLASS).move(0,0,.004))
+    for z,w in D:d+=[plate(rr(z,w0+.02,w,dt-w0-.02,.09,1),(),K['doorc'],PAINT).move(0,0,.002)]+[plate(rr(z+w*(.12+.5*i) if w>1.1 else z+w*.2,w0+.66,w*.26 if w>1.1 else w*.6,dt-w0-.92,.06,1),(),0xffffff,GLASS).move(0,0,.006) for i in range(2 if w>1.1 else 1)]
+    if cab and K['nose']<5:d.append(plate(rr(L-2.62,2.2 if K['id']!='dd' else 2.55,.74,.82,.1,1),(),0x07090c,GLOSS).move(0,0,.004))
+    for s in(1,-1):
+        for m in d:B.append(side(m,s,hw+.002))
+    bz=[L*.16,L*.70 if cab and K['nose']>5 else L*.84];B+=[box(1.9,H-1.4,.4,0,(H+.7)/2,-.18,0,0x17191c),box(2.3,.52,max(bz[1]-bz[0]-4,1),0,.6,(bz[0]+bz[1])/2,0,0x3b4147,SATIN)]+[box(2.16,.62,3.3,0,.52,z,0,0x24282d,SATIN) for z in bz]
+    rz=L*(.42 if K['nose']>5 else .45) if cab else L*.5
+    if K['id']!='dd' or cab:B+=[box(1.62,.26,3.8,0,H+.05,rz,0,0x868e95,SATIN),box(1.36,.2,2.2,0,H+.03,rz-4.6,0,0x7d858c,SATIN)]
+    if cab:
+        Lz,sk=K['nose'],K['skirt'];z=L-Lz;hi=Lz>5;ex=2/2.15 if hi else 2/3.2;rings=[]
+        for q0 in sorted({round(v,5) for v in list(np.linspace(0,1,14))+[1-max(math.cos((1-i/12)*pi/2),0)**ex for i in range(13)]}):
+            u=1-math.acos(min(1,max(0,(1-q0)**(1/ex))))/(pi/2);ph=(1-u)*pi/2;rk=0
+            if hi:q=1-max(math.cos(ph),0)**(2/2.15);sx=math.sin(ph)**(2/2.35);e_=sst(.05,1.02,q);r=math.sqrt(1-(1-min(q/.1,1))**2);top=(.92+.5*r)*(1-e_)+H*e_;top=min(top+.42*math.sin(pi*min(q*1.02,1)),H);yb=sk+.12*(1-min(q/.2,1))
+            else:q=1-max(math.cos(ph),0)**(2/3.2);sx=math.sin(ph)**(2/5.0);top=H-.46*(1-math.sqrt(1-(1-min(q/.55,1))**2.4));yb=sk+.1*(1-min(q/.25,1))**2;rk=.8
+            rings.append([(x*sx,yb+(y-sk)/(H-sk)*(top-yb),z+Lz*(1-q)-rk*(1-q)*max(0,(yb+(y-sk)/(H-sk)*(top-yb)-1.75)/(H-1.75))**1.5) for x,y in sec])
+        m=loft(rings,ys,K);T=m.P[m.I];fl=np.einsum('ij,ij->i',np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]),m.N[m.I].sum(1))<0;m.I[fl]=m.I[fl][:,[0,2,1]];c=np.array([0,1.9,L-Lz-1])
+        if (np.einsum('ij,ij->i',m.N,m.P-c)>0).mean()<.5:m.flip()
+        zf=lambda P:L-P[:,2];fy=3.02 if K['id']=='dd' else 2.66;fh=.95 if K['id']=='dd' else .84
+        top=np.all(np.isclose(m.C,hexc(K['roof'])),axis=1)&(zf(m.P)<(5.9 if hi else 1.0));m.C[top]=hexc(K['body'] if K['id']!='dd' else 0x14171b)
+        ws=(lambda P:np.where(P[:,1]>1.9,rbx(P[:,0],zf(P)-3.45,.66+.36*np.clip((zf(P)-1.9)/2.6,0,1),1.35,.4),9.)) if hi else (lambda P:np.where(zf(P)<1.62,rbx(P[:,0],P[:,1]-fy,hw*.9,fh,.24),9.));m,g,_=clip(m,ws);g.paint(0x07090c,GLOSS);B+=[m,g]
+        lx=(.34,.92,1.24,1.44) if hi else (.68,1.06,1.36,1.42);S=scene([m])
+        for s in(1,-1):
+            for t,k,c_ in((.12,TAILR,0xff2a18),(.6,HEADW,0xffffff)):
+                x=s*(lx[0]+(lx[1]-lx[0])*t);y=lx[2]+(lx[3]-lx[2])*t;r=S.run(np.float32([[x,y,L+2]]),np.float32([[0,0,-1]]),output=True)
+                if r['primID'][0]>=0:B.append(plate(rr(-.09,-.05,.18,.1,.04,1),(),c_,k).move(x,y,L+2-r['tfar'][0]+.01))
+    return subdiv(join(B),6)
 def sst(a,b,x):t=np.clip((x-a)/(b-a),0,1);return t*t*t*(t*(t*6-15)+10)
 def nose(K,sec,B,GL,IN,lamps,meta):
     L,Lz,H,hw,sk=K['len'],K['nose'],K['H'],K['hw'],K['skirt'];sec=section(K,30);rings=[];z=L-Lz;hi=Lz>5;ex=2/2.15 if hi else 2/3.2;qs=sorted({round(v,5) for v in list(np.linspace(0,1,84 if hi else 40))+[1-max(math.cos((1-i/44)*pi/2),0)**ex for i in range(45)]})
@@ -254,6 +293,7 @@ for k,K in enumerate(KIND):
             if cab:i.A[(i.P[:,2]>K['len']-K['nose']-1.25)&(i.K!=LEDP)]*=.3
         lp.A[:]=1;full=join([b,i,lp]);PK.add(f't{k}{"c" if cab else "m"}',full,uv=True,body=len(b.I),**meta)
         if len(g.I):PK.add(f't{k}{"c" if cab else "m"}g',g)
+        q=low(K,cab);light(q,scene([q,gnd,q.copy().move(0,0,-pitch)]),40,.2);PK.add(f't{k}{"c" if cab else "m"}l',q)
     W,D=layout(K,0);w=D[0][1];n=2 if w>1.1 else 1;lw=w/n;dt=2.32 if K['id']=='dd' else 3.0;w0=K['wall'][0];h=dt-w0-.05
     out=rr(-lw/2+.006,w0+.03,lw-.012,h,.05,4);win=rr(-lw*.29,w0+.62,lw*.58,h-.82,.08,5)
     d=join([plate(out,[win],K['doorc'],PAINT),rim(out,-.045,0,False,0x101214),rim(win,-.03,0,True,0x101214),plate(out,[win],0xd8d2c4,INT).flip().move(0,0,-.045),box(.016,h-.1,.02,lw/2-.004,w0+.03+h/2,-.01,.004,0x0b0c0d),box(.016,h-.1,.02,-lw/2+.004,w0+.03+h/2,-.01,.004,0x0b0c0d)])
@@ -264,15 +304,15 @@ def bogie():
     L=[box(2.0,.24,.55,0,.62,0,.04,0x3a4046,SATIN)]
     for s in(1,-1):
         x=s*1.06;L+=[box(.17,.22,1.5,x,.66,0,.03,0x3a4046,SATIN),bar((x,.66,.7),(x,.78,1.45),.17,.2,0x3a4046,SATIN),bar((x,.66,-.7),(x,.78,-1.45),.17,.2,0x3a4046,SATIN)]
-        prof=[(.0,-.17)]+[(.085+.022*math.cos(t),-.16+.32*t/(10*pi)) for t in np.linspace(0,10*pi,61)]+[(0,.17)]
-        for q in(1,-1):L+=[lathe(prof,12,0x70777e,STEEL).move(x,.86-.12,q*.62),box(.26,.32,.38,x*1.02,.48,q*1.25,.05,0x4a5057,SATIN),cyl(.12,.06,x+s*.15,.48,q*1.25,16,'x',0x858c93,STEEL),cyl(.045,.62,x+s*.08,.74,q*.98,10,c=0x23272b,k=SATIN).rot('x',0),box(.09,.16,.34,s*.78,.52,q*.74,.02,0x2a2e33,SATIN)]
+        prof=[(.0,-.17)]+[(.085+.022*math.cos(t),-.16+.32*t/(8*pi)) for t in np.linspace(0,8*pi,33)]+[(0,.17)]
+        for q in(1,-1):L+=[lathe(prof,8,0x70777e,STEEL).move(x,.86-.12,q*.62),box(.26,.32,.38,x*1.02,.48,q*1.25,.05,0x4a5057,SATIN),cyl(.12,.06,x+s*.15,.48,q*1.25,16,'x',0x858c93,STEEL),cyl(.045,.62,x+s*.08,.74,q*.98,10,c=0x23272b,k=SATIN).rot('x',0),box(.09,.16,.34,s*.78,.52,q*.74,.02,0x2a2e33,SATIN)]
         L+=[lathe([(0,-.16),(.24,-.15),(.27,0),(.24,.15),(0,.16)],16,0x15171a).move(x*.92,.92,0),tube((x+s*.1,.55,-.9),(x+s*.1,.75,.9),.035,8,0x6a7178,STEEL),box(.05,.05,2.2,x+s*.02,.36,0,.01,0x2a2e33,SATIN)]
     return join(L)
 b=bogie();light(b,scene([b,box(3,.1,30,0,1.18,0),box(20,.1,40,0,.02,0)]),64,.3);PK.add('bogie',b)
 def wheel():
     L=[cyl(.085,1.7,0,0,0,14,'x',0x5a5048,RUST)]
     for s in(1,-1):
-        pr=[(.09,.09),(.16,.1),(.18,.045),(.36,.03),(.39,.068),(.455,.068),(.462,-.055),(.47,-.066),(.492,-.074),(.49,-.09),(.4,-.075),(.36,-.02),(.18,-.03),(.09,-.09)];w=lathe(pr,36,0x8b9299,STEEL,axis='x')
+        pr=[(.09,.09),(.16,.1),(.18,.045),(.36,.03),(.39,.068),(.455,.068),(.462,-.055),(.47,-.066),(.492,-.074),(.49,-.09),(.4,-.075),(.36,-.02),(.18,-.03),(.09,-.09)];w=lathe(pr,26,0x8b9299,STEEL,axis='x')
         if s<0:w.scale(-1,1,1)
         w.move(s*.78,0,0);L.append(w);L+=[cyl(.022,.12,s*.82,.12*math.sin(a),.12*math.cos(a),6,'x',0x3a4046,SATIN) for a in np.arange(6)*pi/3]+[cyl(.27,.09,s*.42,0,0,28,'x',0x9a8a7c,STEEL)]
     return join(L)

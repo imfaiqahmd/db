@@ -19,7 +19,7 @@ def lattice(h,w0,w1,d=.18,c=0x8f968f):
     n=13;y=lambda i:.25+(h-.5)*i/n;w=lambda yy:(w0+(w1-w0)*yy/h)/2-.02
     for i in range(n):
         a,b=y(i),y(i+1);s=1 if i%2 else -1
-        for zz in(-d*.42,d*.42):L.append(bar((s*w(a),a,zz),(-s*w(b),b,zz),.035,.012,c,GALV,up=(0,0,1),bv=.002))
+        for zz in(-d*.42,d*.42):L.append(bar((s*w(a),a,zz),(-s*w(b),b,zz),.035,.012,c,GALV,up=(0,0,1),bv=0))
     return join(L)
 def mast():
     X=-3.75;L=[lattice(8.6,.52,.26).move(X,0,0),box(.95,.7,.75,X,.05,0,.05,0x9a968c,CONC),box(.5,.05,.4,X,.42,0,.005,G,GALV)]
@@ -45,10 +45,10 @@ def noise():
     L=[]
     for i in range(3):
         z=-6+i*4;L.append(box(.16,3.3,.16,0,1.5,z,.01,0x7f868b,GALV))
-        for j in range(5):L.append(box(.1,.56,3.86,0,.35+j*.58,z+2,.03,[0x7d8f86,0x74877e][j%2],CONC))
+        for j in range(5):L.append(box(.1,.56,3.86,0,.35+j*.58,z+2,0,[0x7d8f86,0x74877e][j%2],CONC))
         L.append(box(.14,.1,3.9,0,3.18,z+2,.02,0x8a9790,SATIN))
     return join(L)
-bake('noise',noise(),0,1.5)
+bake('noise',noise(),0,4)
 def fence():
     L=[]
     for i in range(5):L.append(box(.055,1.75,.055,0,.8,-6+i*2.5+.5,.006,0x51685a,SATIN))
@@ -65,6 +65,14 @@ def wall(w,h,wins,c,gable=0,k=PLAST,depth=.14,frame=0xeceae4,sill=0xb9b4aa,arche
             for a in[] and([(x,y,.06,hh),(x+ww-.06,y,.06,hh),(x,y,ww,.06),(x,y+hh-.06,ww,.06)]+[(x+ww*(i+1)/(div+1)-.03,y,.06,hh) for i in range(div)]):L.append(box(a[2],a[3],.05,a[0]+a[2]/2,a[1]+a[3]/2,-depth+.025,0,frame,SATIN,"-z"))
             L.append(box(ww+.16,.05,.16,x+ww/2,y-.02,.03,0,sill,CONC,"-z"))
     return join(L)
+FAR=False
+_wall=wall
+def wall(w,h,wins,c,gable=0,k=PLAST,depth=.14,frame=0xeceae4,sill=0xb9b4aa,arched=False,div=1):
+    if not FAR:return _wall(w,h,wins,c,gable,k,depth,frame,sill,arched,div)
+    out=np.array([(0,0),(w,0),(w,h)]+([(w/2,h+gable)] if gable else [])+[(0,h)],float);L=[plate(out,(),c,k)]
+    for x,y,ww,hh in wins:
+        g=plate(rect(x,y,ww,hh),(),0x0a0d11,WIN);g.U=np.c_[(g.P[:,0]-x)/ww,(g.P[:,1]-y)/hh]+[0 if not arched else 4,0];L.append(g.move(0,0,.015))
+    return join(L)
 def four(a,b,w,d):
     """front/back (a) and side (b) walls around a w x d plan centred on the origin"""
     return join([a.copy().move(-w/2,0,0).move(0,0,d/2),a.copy().move(-w/2,0,0).rot('y',pi).move(0,0,-d/2),b.copy().move(-d/2,0,0).rot('y',pi/2).move(w/2,0,0),b.copy().move(-d/2,0,0).rot('y',-pi/2).move(-w/2,0,0)])
@@ -77,6 +85,7 @@ def gable(w,d,h,g,c,o=.45,k=TILE,t=.14):
     for s in(-1,1):L.append(cyl(.07,d+2*o,s*(w/2+o*.86),h-g/(w/2)*o*.8,0,8,'z',0x8a8f92,GALV))
     return L
 def house(w,d,fl,g,wc,rc,seed,shut=None,dorm=False):
+    if FAR:shut=None
     r=np.random.default_rng(seed);h=fl*2.8+.35;L=[];n=max(2,int(w/2.6));m=max(2,int(d/2.8));F=[];S_=[]
     for f in range(fl):
         for i in range(n):F.append((w*(i+.5)/n-.55,f*2.8+1.15,1.1,1.35))
@@ -95,6 +104,17 @@ def house(w,d,fl,g,wc,rc,seed,shut=None,dorm=False):
 bake('houseA',house(9,11,2,4.2,0xddd8cb,0x6e4c42,1),0,5,64,uv=True)
 bake('houseB',house(8.4,9.6,1,4.6,0xf0ece2,0x4b4d52,2,0x4f6b52,True),0,5,64,uv=True)
 bake('houseC',house(11,14,3,4.0,0xcfc0a6,0x64463c,3,None,True),0,5,64,uv=True)
+FAR=True;_b=box
+def box(*a,**k):
+    a=list(a)
+    if len(a)>6:a[6]=0
+    k.pop('b',None);return _b(*a,**k) if len(a)>6 else _b(*a,b=0,**k)
+_c=cyl
+def cyl(r,h,x=0,y=0,z=0,n=14,axis='y',c=0x888888,k=MATTE,ch=None):return tube((x,y-h/2,z),(x,y+h/2,z),r,4,c,k) if axis=='y' else tube((x,y,z-h/2),(x,y,z+h/2),r,4,c,k)
+bake('houseAl',house(9,11,2,4.2,0xddd8cb,0x6e4c42,1),0,None,32,uv=True)
+bake('houseBl',house(8.4,9.6,1,4.6,0xf0ece2,0x4b4d52,2),0,None,32,uv=True)
+bake('houseCl',house(11,14,3,4.0,0xcfc0a6,0x64463c,3,None,True),0,None,32,uv=True)
+FAR=False;box=_b;cyl=_c
 bake('barn',join([four(wall(10,4.2,[(3.4,.05,3.2,3.4)],0x7a5a40,3.6,SATIN),wall(18,4.2,[(2+i*4.2,2.2,1.4,.8) for i in range(4)],0x7a5a40,k=SATIN),10,18),box(10.1,.9,18.1,0,.4,0,.02,0x8f8a80,BRICK)]+gable(10,18,4.2,3.6,0x6d4236)),0,5,48,uv=True)
 def church():
     L=[four(wall(9,8,[(3.6,2.6,1.8,4)],0xe9e2d2,5,arched=True),wall(18,8,[(1.6+i*4.1,2.2,1.5,4.2) for i in range(4)],0xe9e2d2,arched=True),9,18)]+gable(9,18,8,5,0x8a3f2c)
@@ -120,10 +140,10 @@ def bridge():
     for x in(-5.4,9.9):
         L+=[box(.34,1.3,12,x,-.1,0,.02,0x3d5a4f,SATIN),box(.42,.08,12,x,.58,0,.01,0x3d5a4f,SATIN),box(.34,.34,12,x,4.9,0,.02,0x3d5a4f,SATIN)]
         for z in(-6,0):L.append(box(.26,4.6,.26,x,2.6,z,.015,0x3d5a4f,SATIN))
-        for z,s in((-6,1),(0,-1)):L.append(bar((x,.6 if s>0 else 4.8,z),(x,4.8 if s>0 else .6,z+6),.2,.24,0x3d5a4f,SATIN,up=(1,0,0)))
-        for z in np.arange(-6,6,.75):L.append(cyl(.03,.03,x+(.18 if x<0 else -.18),.35,z,6,'x',0x33493f,SATIN))
+        for z,s in((-6,1),(0,-1)):L.append(bar((x,.6 if s>0 else 4.8,z),(x,4.8 if s>0 else .6,z+6),.2,.24,0x3d5a4f,SATIN,up=(1,0,0),bv=0))
+        for z in np.arange(-6,6,1.5):L.append(box(.05,.05,.05,x+(.18 if x<0 else -.18),.35,z,0,0x33493f,SATIN))
     return join(L)
-m=bridge();m=subdiv(m,2.5);light(m,scene([m]+strip(m,12)),64);PK.add('bridge',m)
+m=bridge();m=subdiv(m,4);light(m,scene([m]+strip(m,12)),64);PK.add('bridge',m)
 bake('pier',join([box(13.5,9,2.6,2.25,-6,0,.3,0x8f8a80,BRICK),box(15,.8,3.4,2.25,-1.7,0,.08,0xa39e94,CONC)]),None,2.5,48)
 exec(open('station.py').read())
 PK.save('web/world.bin')

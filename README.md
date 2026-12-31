@@ -47,4 +47,8 @@ Open http://localhost:8000. There is no build step: three.js loads from a CDN at
 - Broadleaf trees: made with [ez-tree](https://github.com/dgreenheck/ez-tree), MIT
 - Train, station, house and track models: made for this project
 
+## Testing on a phone
+
+Add `#fps` to the address for a frame rate read-out, or `#bench` to measure what costs the most on that device (open a train and wait about 40 seconds). `#rain` and `#snow` force that weather.
+
 `day.json` contains OpenStreetMap data, so the ODbL applies to it. Unofficial, not connected to Deutsche Bahn.
