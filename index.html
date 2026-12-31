@@ -15,7 +15,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-
 button,input{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer;padding:0;text-align:start}
 :focus-visible{outline:2px solid #fff;outline-offset:2px}[hidden]{display:none!important}
 .bdg{font:600 14px/1 var(--num);background:var(--c);color:#0b0d12;border-radius:6px;padding:6px 8px;text-align:center;white-space:nowrap}
-.ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#0c1017b8;transition:background .2s,transform .2s var(--out)}.ic:hover{background:#1d2532;transform:scale(1.06)}.ic svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#0c1017b8;transition:background .2s,transform .2s var(--out)}@media(hover:hover){.ic:hover{background:#1d2532;transform:scale(1.06)}}.ic svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
@@ -28,26 +28,35 @@ button,input{font:inherit;color:inherit}button{background:none;border:0;cursor:p
 <style>
 #home{position:fixed;left:0;top:0;bottom:0;width:372px;display:flex;flex-direction:column;background:linear-gradient(90deg,#080a0ff5 62%,#080a0f00);pointer-events:none;transition:opacity .45s,transform .6s var(--out)}
 #home>*{pointer-events:auto;margin-inline:26px 34px}
-body.riding #home,body.riding #tools{opacity:0;transform:translateX(-40px);pointer-events:none;visibility:hidden}
+body.riding :is(#home,#tools){opacity:0;transform:translateX(-40px);pointer-events:none;visibility:hidden;transition:opacity .35s,transform .45s ease-in,visibility 0s .45s}body.riding #tools{transform:translateX(24px)}
+#find{flex:1;min-height:0;display:flex;flex-direction:column}#home>#find{pointer-events:none}#find>*{pointer-events:auto}
 .brand{display:flex;align-items:center;gap:10px;margin-top:24px;font-weight:700;font-size:21px;letter-spacing:-.01em}.brand svg{width:28px;height:28px}
 #clock{display:flex;font:600 92px/.86 var(--num);font-variant-numeric:tabular-nums;margin-top:26px;letter-spacing:-.025em}
 .dg{display:inline-block;overflow:hidden;position:relative}.dg span{display:block}.dg.go span{animation:roll .5s var(--out)}@keyframes roll{from{transform:translateY(70%);opacity:0}}
 .colon{animation:blink 2s steps(1) infinite}@keyframes blink{50%{opacity:.35}}
 #count{font-size:19px;font-weight:500;margin-top:12px;color:var(--mute)}#count b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
-#go{margin-top:20px;height:56px;border-radius:28px;background:var(--warm);color:#1a1206;font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .25s var(--out),box-shadow .25s}#go:hover{transform:translateY(-2px);box-shadow:0 10px 34px #ffd48a45}#go svg{width:20px;height:20px;fill:currentColor}
+#go{margin-top:20px;height:56px;border-radius:28px;background:var(--warm);color:#1a1206;font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .25s var(--out),box-shadow .25s}@media(hover:hover){#go:hover{transform:translateY(-2px);box-shadow:0 10px 34px #ffd48a45}}#go svg{width:20px;height:20px;fill:currentColor}
 #q{margin-top:22px;height:48px;background:#ffffff12;border:0;border-radius:12px;padding:0 16px;flex:none}#q::placeholder{color:var(--mute)}
 #types{display:flex;gap:4px;margin-top:8px}#types button{flex:1;height:52px;border-radius:10px;text-align:center;font-weight:600;font-size:14.5px;line-height:1.15;color:var(--mute);transition:background .2s}#types button:hover{background:#ffffff10}#types small{display:block;font:600 17px/1.1 var(--num);color:var(--c)}#types [aria-pressed=true]{background:#ffffff1a;color:#fff}
 #list{flex:1;overflow-y:auto;margin-top:8px!important;padding-bottom:20px;overscroll-behavior:contain;scrollbar-width:none;-webkit-mask:linear-gradient(#0000,#000 12px,#000 88%,#0000);mask:linear-gradient(#0000,#000 12px,#000 88%,#0000)}#list::-webkit-scrollbar{display:none}
 .row{display:grid;grid-template-columns:74px 1fr auto;gap:12px;align-items:center;width:100%;min-height:60px;padding:8px 10px;margin:2px 0;border-radius:12px;transition:background .15s,transform .25s var(--out)}.row:hover{background:#ffffff14;transform:translateX(4px)}
 .row .t{font-weight:600;line-height:1.2}.row small{display:block;color:var(--mute);font-size:14px;line-height:1.3}.row .m{font:600 17px/1 var(--num);text-align:end;white-space:nowrap}
 .note{color:var(--mute);padding:12px 10px;margin:0}.sth{display:flex;align-items:center;gap:8px;padding:10px 4px 6px;font-weight:600;font-size:18px}
-#tools{position:fixed;right:18px;top:18px;display:flex;gap:8px;transition:opacity .4s}
+#tools{position:fixed;right:18px;top:18px;display:flex;gap:8px;transition:opacity .4s,transform .6s var(--out)}
 #sheet{display:none}
 @media(max-width:760px){
 #home{width:auto;right:0;bottom:auto;background:linear-gradient(#080a0fee 55%,#080a0f00);padding-bottom:40px}#home>*{margin-inline:18px}
 .brand{margin-top:16px;font-size:19px}#clock{font-size:64px;margin-top:14px}#count{font-size:17px;margin-top:8px}
-#go{position:fixed;left:16px;right:84px;bottom:18px;margin:0!important}#sheet{display:grid;position:fixed;right:16px;bottom:18px;width:56px;height:56px;margin:0!important;background:#1a212d}
-#home:not(.open) :is(#q,#types,#list){display:none}#home.open{bottom:0;background:#0a0d13;padding-bottom:84px}#home.open :is(#clock,#count){display:none}#tools{top:12px;right:12px}#home.open~#tools{display:none}
+#tools{top:12px;right:12px}
+/* #home itself never moves or fades here: a transform on it would pull the two bottom buttons up to the top */
+body.riding #home{opacity:1;transform:none;transition:visibility 0s .4s}
+.brand,#clock,#count,#tools,#go,#sheet{transition:opacity .35s .1s,transform .6s .1s var(--out),visibility 0s}
+body.riding :is(.brand,#clock,#count,#go,#sheet){opacity:0;transition:opacity .25s,transform .3s}body.riding :is(.brand,#clock,#count,#tools){transform:translateY(-14px)}body.riding :is(#go,#sheet){transform:translateY(34px)}
+#go,#sheet{position:fixed;bottom:18px;height:56px;margin:0!important;z-index:1}#go{left:16px;right:84px}#sheet{display:grid;right:16px;width:56px;background:#222b3a}
+#sheet svg{grid-area:1/1;transition:opacity .25s,transform .45s var(--out)}#sheet svg+svg,#home.open #sheet svg{opacity:0;transform:rotate(-90deg) scale(.6)}#home.open #sheet svg+svg{opacity:1;transform:none}#home.open #sheet svg:first-child{transform:rotate(90deg) scale(.6)}
+#find{position:fixed;left:0;right:0;top:64px;bottom:0;margin:0!important;padding:16px 18px 84px;background:#0d121a;border-radius:22px 22px 0 0;visibility:hidden;transform:translateY(102%);transition:transform .38s cubic-bezier(.4,0,.6,1),visibility 0s .38s}#home>#find{pointer-events:auto}#q{margin-top:0}
+#home.open #find{visibility:inherit;transform:none;transition:transform .5s cubic-bezier(.25,.9,.25,1),visibility 0s}
+#home.open :is(#clock,#count),#home.open~#tools{opacity:0;visibility:hidden;transition:opacity .2s,transform .3s,visibility 0s .2s}
 }
 </style>
 <main id="home">
@@ -55,10 +64,12 @@ body.riding #home,body.riding #tools{opacity:0;transform:translateX(-40px);point
 <button id="clock" aria-label="Time in Germany. Open to choose another time."></button>
 <div id="count"><b id="n">0</b> trains running now</div>
 <button id="go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l15 9-15 9z"/></svg>Ride a train</button>
-<button id="sheet" class="ic" aria-label="Browse trains"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+<button id="sheet" class="ic" aria-label="Search trains" aria-expanded="false" aria-controls="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+<div id="find">
 <input id="q" type="search" placeholder="Find a train or station" aria-label="Find a train or station" autocomplete="off">
 <div id="types" aria-label="Train types"></div>
 <div id="list" tabindex="-1"></div>
+</div>
 </main>
 <div id="tools"><button class="ic" id="all" aria-label="Show all of Germany"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button class="ic info" aria-label="Planned times, not live. About this map"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.600v.1"/></svg></button></div>
 <style>
@@ -67,11 +78,12 @@ body.riding #home,body.riding #tools{opacity:0;transform:translateX(-40px);point
 #ride{position:fixed;inset:0;background:#0b1222;overflow:hidden;z-index:4;clip-path:circle(0 at var(--x,50%) var(--y,50%));transition:clip-path .75s cubic-bezier(.6,0,.2,1);visibility:hidden}
 #ride.in{clip-path:circle(150vmax at var(--x,50%) var(--y,50%));visibility:visible}#ride.outg{visibility:visible;clip-path:none;opacity:0;transform:scale(1.06);transition:opacity .38s ease-out,transform .38s ease-out}
 @media(pointer:coarse){#ride{clip-path:none;opacity:0;transition:opacity .3s,visibility 0s .3s}#ride.in{clip-path:none;opacity:1;transition:opacity .3s}#ride.outg{transform:none;opacity:0;transition:opacity .3s}}
+#ride.outg>:not(#rc){opacity:0;animation:none;transition:opacity .13s}
 #rc{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 #ride::after{content:"";position:absolute;inset:auto 0 0;height:270px;background:linear-gradient(#0000,#05070bd9);pointer-events:none}#ride::before{content:"";position:absolute;inset:0 0 auto;height:130px;background:linear-gradient(#05070b99,#0000);pointer-events:none;z-index:1}
 #ride>:not(#rc){z-index:2}
 .up{animation:up .7s var(--out) both}@keyframes up{from{opacity:0;transform:translateY(24px)}}
-#back{position:absolute;left:20px;top:18px;height:46px;border-radius:23px;padding:0 18px 0 12px;background:#0c1017b8;font-weight:600;display:flex;align-items:center;gap:6px;transition:background .2s,transform .2s var(--out)}#back:hover{background:#1d2532;transform:translateX(-3px)}#back svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#back{position:absolute;left:20px;top:18px;height:46px;border-radius:23px;padding:0 18px 0 12px;background:#0c1017b8;font-weight:600;display:flex;align-items:center;gap:6px;transition:background .2s,transform .2s var(--out)}@media(hover:hover){#back:hover{background:#1d2532;transform:translateX(-3px)}}#back svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .hudr{position:absolute;right:20px;top:18px;width:276px;display:grid;gap:8px}.rt{display:flex;align-items:center;gap:8px}.rt .now{flex:1;justify-content:space-between;display:flex;align-items:center;gap:14px;height:46px;border-radius:14px;background:#0c1017b8;padding:0 16px;font:600 20px/1 var(--num);font-variant-numeric:tabular-nums}.wx{display:flex;align-items:center;gap:6px}.wx:empty{display:none}.wx svg{width:22px;height:22px;fill:none;stroke:var(--warm);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .rt .ic{width:46px;height:46px;border-radius:14px;flex:none}#mini{width:100%;height:172px;border-radius:14px;background:#0c1017c4}
 .id{position:absolute;left:28px;bottom:104px;right:300px;text-shadow:0 1px 14px #05070b;pointer-events:none}.id h2{font-size:44px;line-height:1.02;margin:12px 0 6px;font-weight:600;letter-spacing:-.015em}.id p{margin:0;font-size:19px;color:#dfe4ee}.id .bdg{display:inline-block;font-size:17px;padding:8px 13px;text-shadow:none}
@@ -233,10 +245,12 @@ $('list').onpointerdown=()=>{hold=true};for(const e of['pointerup','pointercance
 $('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;hold=false;const d=b.dataset;if(d.x){sel=null;back()}else if(d.m){limit+=80;list()}else if(d.s){station(st[d.s])}else if(d.t)board(trips[d.t])};
 $('list').onpointerover=e=>{const b=e.target.closest('[data-t]');if(e.pointerType==='mouse')hover(b?trips[b.dataset.t]:null)};$('list').onpointerleave=()=>hover(null);
 function hover(q){if(q===hov)return;hov=q;lightUp();dirty=true}
-function station(S){sel=S;html_='';list();$('list').scrollTop=0;fly(S.x,S.y,5);if(!wide())$('home').classList.add('open')}
+function station(S){sel=S;html_='';list();$('list').scrollTop=0;fly(S.x,S.y,5);if(!wide())search(1)}
+// the search panel (phones): slides up from the button and back down into it
+function search(o){$('home').classList.toggle('open',o);$('sheet').setAttribute('aria-expanded',!!o);$('sheet').setAttribute('aria-label',o?'Close search':'Search trains');if(!o)$('q').blur()}
 function back(){html_='';list();fly(...homeCam())}
 $('q').oninput=e=>{query=e.target.value;limit=40;sel=null;list();$('list').scrollTop=0;dirty=true};
-$('sheet').onclick=()=>{$('home').classList.toggle('open');list()};
+$('sheet').onclick=()=>{list();search(!$('home').classList.contains('open'))};
 for(const b of document.querySelectorAll('.info'))b.onclick=()=>$('dlg').showModal();$('dc').onclick=()=>$('dlg').close();
 $('all').onclick=()=>{sel=null;cam.b=-.1;html_='';list();fly(...homeCam())};
 $('clock').onclick=()=>{$('when').hidden=!$('when').hidden;$('tr').value=t;if(!$('when').hidden)$('tr').focus()};
@@ -248,13 +262,13 @@ let ride0=null,boardAt=0,off0=0,ride=null,prep=null,rate=1,home0=null,lastStop='
 const load3d=()=>prep??=import('./ride.js').then(async r=>{await document.fonts?.ready;r.progress(p=>{if(riding&&!$('rl').hidden)$('rl').textContent='Getting your train ready… '+p+'%'});if(riding)r.rush();ride0=r;await r.prepare($('rc'));ride=r;return r}).catch(e=>{prep=null;throw e});
 function pickOne(){const P=act.filter(q=>{if(on>=0&&q.k!==on)return false;const x=rel(q),j=q.i+1;return j<q.s.length-1&&q.a[j]-x<4&&q.a[j]-x>.6}),B=[0,1,2,3,4].map(k=>P.filter(q=>q.k===k)).filter(a=>a.length);const g=B[Math.random()*B.length|0]||act;return g[Math.random()*g.length|0]}
 $('go').onclick=()=>{const q=pickOne();if(q)board(q)};$('next').onclick=()=>{off=off0;setRate(1);clockNow();minute(1);const q=pickOne();if(q)start(q)};
-async function board(q){if(!q||riding)return;$('when').hidden=true;hover(null);home0=[cam.x,cam.y,cam.s];riding=q;boardAt=performance.now();off0=off;const w=where(q),p=proj(w[0],w[1]);const R=$('ride');R.classList.remove('outg');if(!phone)fly(w[0],w[1],30,650,1);document.body.classList.add('riding');R.style.setProperty('--x',(mx()+(p[0]-mx())*.25)+'px');R.style.setProperty('--y',(my()+(p[1]-my())*.25)+'px');$('home').inert=true;
+async function board(q){if(!q||riding)return;$('when').hidden=true;hover(null);home0=[cam.x,cam.y,cam.s];riding=q;boardAt=performance.now();off0=off;const w=where(q),p=proj(w[0],w[1]);const R=$('ride');R.classList.remove('outg');if(!phone)fly(w[0],w[1],30,650,1);document.body.classList.add('riding');R.style.setProperty('--x',(mx()+(p[0]-mx())*.25)+'px');R.style.setProperty('--y',(my()+(p[1]-my())*.25)+'px');$('home').inert=true;setTimeout(()=>riding&&search(false),450);
  setTimeout(()=>{if(riding)R.classList.add('in');R.inert=false},still||phone?0:330);if(phone)requestAnimationFrame(()=>requestAnimationFrame(()=>start(q)));else start(q)}
 async function start(q){riding=q;lastStop='';$('next').hidden=true;$('arr').classList.remove('on');$('rb').textContent=q.l.n;$('ride').style.setProperty('--c',TYPES[q.k][1]);$('rb').style.setProperty('--c',TYPES[q.k][1]);$('rd').textContent='to '+nice(q.to);strip(q);for(const e of document.querySelectorAll('.id,.sp,#strip')){e.classList.remove('up');void e.offsetWidth;e.classList.add('up')}hud(1);
  try{if(!ride){ride0?.rush();$('rl').hidden=false;$('rl').textContent='Getting your train ready…'}const r=await load3d();if(riding!==q)return;r.sound.start(sound);r.update(simState(q));await r.open($('rc'),q.k,q.l.n,nice(q.to));cams('corner',1);$('rl').hidden=true}catch(e){console.error(e);$('rl').hidden=false;$('rl').textContent='The 3D view could not load. Check your connection and try again.'}}
 function leave(){if(!riding)return;const w=where(riding);riding=null;ride?.close();off=off0;setRate(1);clockNow();if(!phone){cam.x=w[0];cam.y=w[1];cam.s=22}moving=1;drawMap();const R=$('ride');R.classList.add('outg');R.classList.remove('in');R.inert=true;$('home').inert=false;document.body.classList.remove('riding');
  // the camera moves first; the list and lights catch up once it has landed
- fly(...(home0||homeCam()),phone?60:1150).then(()=>{moving=0;lastMin=-1;minute(1);dirty=true});setTimeout(()=>R.classList.remove('outg'),420)}
+ fly(...(home0||homeCam()),phone?60:1150).then(()=>phone&&new Promise(r=>setTimeout(r,600))).then(()=>{moving=0;if(riding)return;lastMin=-1;minute(1);dirty=true});setTimeout(()=>R.classList.remove('outg'),420)}
 $('back').onclick=leave;
 function cams(v,q){[...$('cams').children].forEach(b=>b.dataset.v&&b.setAttribute('aria-pressed',b.dataset.v===v));if(!q)ride?.view(v)}
 $('cams').onclick=e=>{const b=e.target.closest('button');if(!b)return;b.dataset.v?cams(b.dataset.v):setRate(rate===1?10:1)};
@@ -295,7 +309,7 @@ const up=e=>{if(!P.delete(e.pointerId))return;g0=null;if(!P.size)M.classList.rem
 M.onpointerup=up;M.onpointercancel=up;M.oncontextmenu=e=>e.preventDefault();M.onpointerleave=()=>{$('tip').hidden=true;hover(null)};
 function hit(x,y,r){let b=null,m=r;for(const[q,w]of run){const p=proj(w[0],w[1]),d=Math.hypot(p[0]-x,p[1]-y);if(d<m){m=d;b={q}}}if(b)return b;let c=null,n=r*.8;for(const S of st){if(!S.cnt||!S.hub&&cam.s<2)continue;const p=proj(S.x,S.y),d=Math.hypot(p[0]-x,p[1]-y);if(d<n){n=d;c={S}}}return c}
 function over(e){if(!ready)return;const h=hit(e.clientX,e.clientY,11),T=$('tip');M.style.cursor=h?'pointer':'';T.hidden=!h;hover(h?.q||null);if(h){T.textContent=h.q?`${h.q.l.n} to ${city(h.q.to)}`:nice(h.S.n);T.style.left=Math.max(110,Math.min(W-110,e.clientX))+'px';T.style.top=Math.max(48,e.clientY)+'px'}}
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dlg').open){if(!$('when').hidden)$('when').hidden=true;else leave()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dlg').open){if(!$('when').hidden)$('when').hidden=true;else if(riding)leave();else search(false)}});
 function size(){W=innerWidth;H=innerHeight;D=Math.min(devicePixelRatio||1,phone?1.5:2);for(const c of['base','gl','lab']){$(c).width=W*D;$(c).height=H*D}dirty=true}
 addEventListener('resize',()=>{const w=W;size();if(Math.abs(w-W)>80)home()});
 // ---------- loop
