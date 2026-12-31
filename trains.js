@@ -8,7 +8,7 @@ const cache={};let gear=null;const Y=.29;
 export const fetchTrain=k=>cache[k]??=pack(`t${k}.bin`);
 export async function build(k,near=34){const K=KIND[k],[P,G]=await Promise.all([fetchTrain(k),gear??=pack('gear.bin')]),p=K.len+.42,n=K.cars,g=[0,Y,0],m=[0,0,9,0],T=new THREE.Group(),z=i=>-(i+1)*p+.42,pi=Math.PI,lastCab=k!==4,sets=[];
  // every item is [car number, placement…]; a set is drawn for the cars that are near ('hi'), far ('lo') or either
- const add=(src,items,want,x={},mm=m)=>{if(!src||!items.length)return null;const o=kit(src,items.map(i=>i.slice(1)),mm,g,x),c=o.userData.cull;sets.push({o,want,car:items.map(i=>i[0]),P:c.P,R:c.R,last:''});T.add(o);return o},shade=o=>{if(o)o.layers.set(1);return o};
+ const add=(src,items,want,x={},mm=m)=>{if(!src||!items.length)return null;const o=kit(src,items.map(i=>i.slice(1)),mm,g,{train:!x.fs,...x}),c=o.userData.cull;sets.push({o,want,car:items.map(i=>i[0]),P:c.P,R:c.R,last:''});T.add(o);return o},shade=o=>{if(o)o.layers.set(1);return o};
  const mids=[];for(let i=1;i<n-(lastCab?1:0);i++)mids.push(i);const c=P[`t${k}c`],mi=P[`t${k}m`],car=(i,back)=>back?[i,0,0,z(i)+K.len,1,pi]:[i,0,0,z(i)],L=n-1,gl=pane({a:'.24'});
  T.userData.front=[add(c,[car(0)],'hi'),add(P[`t${k}cg`],[car(0)],'hi',gl),add(P[`t${k}cl`],[car(0)],'lo')].filter(Boolean);
  if(lastCab){add(c,[car(L,1)],'hi',{tail:1});add(P[`t${k}cg`],[car(L,1)],'hi',gl);add(P[`t${k}cl`],[car(L,1)],'lo',{tail:1})}

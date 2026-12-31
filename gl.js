@@ -67,7 +67,11 @@ vec3 shade(Srf s){vec3 f0=mix(vec3(.04),s.al,s.me),r=reflect(-s.v,s.n);float nv=
 #endif
  float nl=dot(s.n,uSun),a=max(s.ro*s.ro,.012);vec3 h=normalize(uSun+s.v);float nh=max(dot(s.n,h),0.);vec3 Fs=f0+(1.-f0)*pow(1.-max(dot(h,s.v),0.),5.);
  c+=uSunC*sh*max(nl,0.)*(s.al*(1.-s.me)+(1.-s.dull)*Fs*min(ggx(nh,a)*.25,60.));
- vec3 Fe=f0+(max(vec3(1.-s.ro),f0)-f0)*pow(1.-nv,5.);Fe*=1.-s.dull;float so=clamp(ao*1.4-.2+ao*ao*.3,0.,1.);vec3 mr=mirror(r,s.ro)*mix(1.,.5,hh);float bs=smoothstep(.62,.28,s.ro)*step(s.dull,.5);if(bs>0.)mr=mix(mr,beside(s.p,r,mr),bs);c+=Fe*mr*so;
+ vec3 Fe=f0+(max(vec3(1.-s.ro),f0)-f0)*pow(1.-nv,5.);Fe*=1.-s.dull;float so=clamp(ao*1.4-.2+ao*ao*.3,0.,1.);vec3 mr=(
+#ifdef PHONE
+ s.coat>.3?amb(r)*1.1:
+#endif
+ mirror(r,s.ro))*mix(1.,.5,hh);float bs=smoothstep(.62,.28,s.ro)*step(s.dull,.5);if(bs>0.)mr=mix(mr,beside(s.p,r,mr),bs);c+=Fe*mr*so;
  if(s.coat>0.){float fc=.04+.96*pow(1.-nv,5.);c=c*(1.-fc*s.coat)+mirror(r,.03)*mix(1.,.5,hh)*fc*s.coat*so+uSunC*sh*step(0.,nl)*min(ggx(nh,.02)*.012,40.)*s.coat;}}
  if(uLamp.r+uSpill.r>.002){Srf q=s;
   if(uLamp.r>.002){vec3 lc=uLamp;if(uSta.z>0.&&abs(s.p.z-uSta.x)<uSta.y+14.){float z0=uSta.x+floor((s.p.z-uSta.x)/12.+.5)*12.;float hx=uSta.z==1.?1.:0.;for(int i=0;i<2;i++){float zz=z0+(i==0?0.:sign(s.p.z-z0)*12.);if(abs(zz-uSta.x)>uSta.y)continue;vec3 lp=hx>.5?vec3(-5.4,6.9,zz):uSta.z==2.?vec3(-4.4,5.05,zz-3.):vec3(-6.9,5.9,zz);c+=lamp(lp-s.p,lc*vec3(1.,1.02,1.05)*(hx>.5?.40:.24),q,30.)*ao;if(hx>.5)c+=lamp(vec3(9.9,6.9,zz)-s.p,lc*.40,q,30.)*ao;}}

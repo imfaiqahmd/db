@@ -32,29 +32,51 @@ void main(){if(uPass>.5){oC=vec4(1.);return;}
  vec2 b=(no.rg*2.-1.)*am*.9;s.n=normalize(n+tx*b.x-ty*b.y);
  float night=uNight;
  if(K==12||K==13||K==16||K==3||K==1){float g=vn(vO.xz*1.7+vO.y*.6+vS*9.),st=vn(vec2((vO.x+vO.z)*4.,vO.y*.35+vS*5.));float old=(K==12||K==13||K==16)?1.:.45;s.al*=1.-old*(.3*st*st+.22*g*(1.-vC.a));if(uM.x>0.||uM.z>4.){float rs=smoothstep(.66,.86,vn(vO.xy*6.+vO.z*5.)*.6+vn(vO.yz*19.+vO.x*7.)*.45+(1.-vC.a)*.12)*(uM.z>4.?.12:1.);if(K==3||K==1&&uM.z<4.){s.al=mix(s.al,vec3(.13,.07,.04),rs*.75);s.me*=1.-rs;s.ro=mix(s.ro,.9,rs);}}}
+#ifdef TRAIN
  if(K==24){ // car paint: panel joints, rivets, brake dust, a wet clear coat
-  float jz=abs(mod(vO.z+.6,3.1)-1.55),w=max(fwidth(vO.z),1e-4),sm=(1.-smoothstep(.004,.004+w*1.5,jz))*min(1.,.006/w)*step(.96,vO.y);float low=smoothstep(1.7,.45,vO.y),dt=vn(vec2(vO.z*1.3,vO.y*5.+vO.x))*.6+vn(vec2(vO.z*7.,vO.y*2.2))*.4,sk=vn(vec2(vO.z*11.,vO.y*.5))*vn(vec2(vO.z*2.3,7.));
+  float jz=abs(mod(vO.z+.6,3.1)-1.55),w=max(fwidth(vO.z),1e-4),sm=(1.-smoothstep(.004,.004+w*1.5,jz))*min(1.,.006/w)*step(.96,vO.y);float low=smoothstep(1.7,.45,vO.y),dt=vn(vec2(vO.z*1.3,vO.y*5.+vO.x))*.6+vn(vec2(vO.z*7.,vO.y*2.2))*.4,sk=vn(vec2(vO.z*11.,vO.y*.5))*
+#ifdef PHONE
+ .5;
+#else
+ vn(vec2(vO.z*2.3,7.));
+#endif
+
   s.al*=1.-sm*.7;s.al*=1.-exp(-jz*15.)*.16*step(.96,vO.y);s.al*=1.-sk*.24*smoothstep(4.4,1.,vO.y);s.al=mix(s.al,vec3(.085,.068,.05),clamp(low*(.08+dt*.45),0.,.55));
-  s.coat=(1.-low*.55*dt)*(1.-sm);s.ro=.42+dt*.2;vec2 wv=vec2(vn(vO.zy*vec2(1.1,1.7))-.5,vn(vO.zy*vec2(1.6,1.2)+9.)-.5)*.018;s.n=normalize(n+tx*wv.x+ty*wv.y);
+  s.coat=(1.-low*.55*dt)*(1.-sm);s.ro=.42+dt*.2;
+#ifndef PHONE
+ vec2 wv=vec2(vn(vO.zy*vec2(1.1,1.7))-.5,vn(vO.zy*vec2(1.6,1.2)+9.)-.5)*.018;s.n=normalize(n+tx*wv.x+ty*wv.y);
+#endif
+
   if(uWet>.05){vec2 g=vO.zy*22.+vec2(0.,floor(vO.z*22.)*.37),c=floor(g),f=fract(g)-.5;float h=h2(c);f+=(h22(c+3.)-.5)*.5;float d=length(f),r=.1+.16*h,k=smoothstep(r,r*.7,d)*step(.4,h)*uWet*smoothstep(16.,5.,distance(vW,cameraPosition));s.n=normalize(s.n+(tx*f.x+ty*f.y)*k*2.2);}}
  else if(K==25||K==28){float in_=uInt*vC.a;s.al=mix(s.al,vC.rgb,.6);vec3 c=s.al*uInC*in_*(K==28?.85:1.);c+=s.al*amb(n)*.10;put(fog(c,vW),uMask);return;}
- else if(K==5){s.em=mix(vec3(1.5),uInC*vec3(4.2),night)*(uM.x>0.?mix(.35,2.2,night):1.)*vC.rgb;}
+
+ else
+#endif
+ if(K==5){s.em=mix(vec3(1.5),uInC*vec3(4.2),night)*(uM.x>0.?mix(.35,2.2,night):1.)*vC.rgb;}
  else if(K==6||K==31||K==18){vec4 g=texture(uSign,vU,K==31?-1.2:0.);vec3 l=g.rgb*g.rgb;
   if(K==31){vec2 d=fract(vU*vec2(1024.,1024.)/4.)-.5;float f=smoothstep(.5,.0,length(d)*1.25),k=clamp(fwidth(vU.x)*1024./4.*1.6-.35,0.,1.);l*=mix(f*2.1,1.,k);s.al=vec3(.012);s.em=l*vec3(3.1)*mix(1.,1.25,night)*1.0;s.ro=.5;}
   else{s.al=l*.75;s.em=l*(uMask<.5?mix(1.5,.75,night):mix(.10,1.3,max(night,hall(vW)*.35)));s.ro=.18;s.ao*=1.;}}
  else if(K==7)s.em=vec3(5.,.12,.06)*step(vS,.55);else if(K==8)s.em=vec3(.1,4.,1.5)*step(.55,vS);
+
+#ifdef TRAIN
  else if(K==26)s.em=uTail>.5?vec3(.03):vec3(9.,8.6,7.4)*mix(.8,1.5,night);else if(K==27)s.em=uTail>.5?vec3(9.,.35,.12):vec3(.05,.004,.002);
+
  else if(K==29)s.em=vec3(.12,.35,.6)*.8;
+#else
+
  else if(K==21)s.em=vC.rgb*uInC*mix(1.1,2.6,night);
  else if(K==17){float h=h2(floor(vec2(vO.x+vO.z*3.1,vO.y/2.8)*vec2(.42,1.))+vS*77.),on=step(h,uLit*.9)*night;vec3 r=refract(-v,n,.7);float cu=.55+.45*vn(vec2((vO.x+vO.z)*9.,1.));s.al=vec3(.015,.02,.025);s.me=0.;s.ro=.05;s.em=mix(vec3(1.,.62,.3),vec3(1.,.8,.55),fract(h*9.))*on*1.5*cu*(.6+.5*fract(vO.y*.36));s.coat=1.;if(vU.x<3.){vec2 u=vU;float fr=max(max(smoothstep(.07,.05,u.x),smoothstep(.93,.95,u.x)),max(max(smoothstep(.055,.04,u.y),smoothstep(.945,.96,u.y)),smoothstep(.035,.02,abs(u.x-.5))));s.al=mix(s.al,vec3(.72,.70,.66),fr);s.em*=1.-fr;s.coat*=1.-fr;s.ro=mix(s.ro,.5,fr);}}
+
+#endif
  else if(K==4)s.coat=.6;
+#ifdef TRAIN
  else if(K==22){float h=h2(floor(vO.zz*vec2(.55,.0)+vO.y)),b=smoothstep(.0,.5,fract(vO.y*1.15+.1));s.al=vec3(.02);s.ro=.06;s.coat=1.;s.em=uInC*uInt*mix(vec3(.10,.10,.11),vec3(.34,.33,.31),b)*(.7+.5*h)*(.75+.25*sin(vO.z*7.));}
- if(uSta.z==1.&&uM.x==0.&&uM.z>4.&&K!=5)s.em+=s.al*vC.a*.0;
+#endif
  if(uMask>.5)weather(s,K==14?1.:0.);put(fog(shade(s),vW),uMask);}`;
 /** list items: [x,y,z,scale,yaw,mirror,chance or kind,seed]; m = [tile length, spin, mode, door] */
 export function kit(src,list,m=[0,0,0,0],g=[0,0,0],x={}){const G=new THREE.InstancedBufferGeometry();G.index=src.geo.index;for(const k in src.geo.attributes)G.setAttribute(k,src.geo.attributes[k]);
  G.setAttribute('iP',attr(list.flatMap(l=>[l[0],l[1],l[2],l[3]??1]),4));G.setAttribute('iR',attr(list.flatMap(l=>[l[4]??0,l[5]??1,l[6]??1,l[7]??rnd()]),4));G.instanceCount=list.length;
- G.attributes.iP.setUsage(THREE.DynamicDrawUsage);G.attributes.iR.setUsage(THREE.DynamicDrawUsage);const M=material(KVS,x.fs??KFS,{uniforms:{uPS:{value:src.geo.userData.ps},uG:{value:new THREE.Vector4(...g,0)},uM:{value:new THREE.Vector4(...m)},uTint:{value:new THREE.Vector3(...(x.tint??[1,1,1]))},uTail:{value:x.tail??0},uMask:{value:x.mask??1},...x.uniforms},side:x.side??THREE.DoubleSide,...x.mat});
+ G.attributes.iP.setUsage(THREE.DynamicDrawUsage);G.attributes.iR.setUsage(THREE.DynamicDrawUsage);const M=material(KVS,x.fs??KFS,{uniforms:{uPS:{value:src.geo.userData.ps},uG:{value:new THREE.Vector4(...g,0)},uM:{value:new THREE.Vector4(...m)},uTint:{value:new THREE.Vector3(...(x.tint??[1,1,1]))},uTail:{value:x.tail??0},uMask:{value:x.mask??1},...x.uniforms},side:x.side??THREE.DoubleSide,...(x.train?{defines:{TRAIN:1}}:{}),...x.mat});
  const o=new THREE.Mesh(G,M);o.frustumCulled=false;o.matrixAutoUpdate=false;if(x.cast)o.layers.enable(1);o.renderOrder=x.order??0;o.userData.cull={P:G.attributes.iP.array.slice(),R:G.attributes.iR.array.slice(),n:list.length,L:m[0],mode:m[2],rad:reach(src.geo),near:x.near??1e9,cast:!!x.cast,lo:null,free:!!x.free};return o}
 // ---------------------------------------------------------------- only what the camera can see is sent to the graphics chip
 const reach=g=>{if(g.userData.reach)return g.userData.reach;const a=g.attributes.position.array,p=g.userData.ps,k=p.w/32767;let m=0;for(let i=0;i<a.length;i+=4){const x=a[i]*k+p.x,y=a[i+1]*k+p.y,z=a[i+2]*k+p.z;m=Math.max(m,x*x+y*y+z*z)}return g.userData.reach=Math.sqrt(m)};

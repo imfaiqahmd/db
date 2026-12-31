@@ -14,14 +14,14 @@ const orb={a:.62,e:.12,r:27,ta:.62,te:.12,tr:27,mode:'orbit',focus:-9,tf:-9,k:1.
 // ---- give the page a breath between steps, and wait while someone is moving the map
 const STEPS=17,nap=async()=>{step_++;onP?.(Math.min(99,Math.round(step_/STEPS*100)));do await new Promise(r=>setTimeout(r,hurry?0:14));while(!hurry&&globalThis.abfahrtBusy>performance.now())};
 // ---- resolution follows the frame rate, without rebuilding anything
-const Qs=[1,.88,.77,.66,.56],ql={i:0,t:0,n:0,bad:0,cap:0,calm:0,was:0,flat:0,fixed:false};
-function pace(raw){if(ql.fixed||raw>.25)return;ql.t+=raw;ql.n++;if(raw>.026)ql.bad++;if(ql.n<45)return;const avg=ql.t/ql.n;
+const Qs=[1,.88,.77,.66,.56],ql={i:0,t:0,n:0,bad:0,cap:0,calm:0,was:0,flat:0,rest:0,fixed:false};
+function pace(raw){if(ql.fixed||raw>.25||performance.now()<ql.rest)return;ql.t+=raw;ql.n++;if(raw>.026)ql.bad++;if(ql.n<45)return;const avg=ql.t/ql.n;
  if(avg>.0205||ql.bad>9){ql.calm=0;if(ql.was&&avg>ql.was*.94)ql.flat++;else ql.flat=0;
-  // fewer pixels did not help: the device itself runs at 30 (low-power mode), so give the sharpness back
-  if(ql.flat>1){ql.i=Math.min(1,ql.i);ql.fixed=true}else if(ql.i<Qs.length-1){ql.was=avg;ql.i++;ql.cap=Math.max(ql.cap,ql.i-1)}}
+  // fewer pixels did not help: the device itself holds 30 (warm, or low-power mode). Settle in the middle, let it cool, try again
+  if(ql.flat>1){ql.i=2;ql.was=ql.flat=ql.cap=0;ql.rest=performance.now()+2e4}else if(ql.i<Qs.length-1){ql.was=avg;ql.i++;ql.cap=Math.max(ql.cap,ql.i-1)}}
  else{ql.was=0;if(avg<.0175&&++ql.calm>14&&ql.i>ql.cap){ql.i--;ql.calm=0}}ql.t=ql.n=ql.bad=0}
 export function quality(i){ql.i=i;ql.fixed=true}
-let dprMax=phone?2:1.6;
+let dprMax=phone?1.75:1.6;
 function size(){const w=el.clientWidth,h=el.clientHeight;if(!w||!h||!post)return;const d=Math.min(devicePixelRatio||1,dprMax);R.setSize(Math.round(w*d),Math.round(h*d),false);cam.aspect=w/h;cam.updateProjectionMatrix();post.size(Math.round(w*d),Math.round(h*d))}
 export const bend=z=>{const a=Math.min(Math.abs(z),350);return U.uB.value*(a*a+700*(Math.abs(z)-a))};
 // ---- what kind of station is it
@@ -74,7 +74,7 @@ const off_={};
 /** measures this device: each part is switched off in turn, every picture is drawn three times so the limit shows */
 export async function bench(show){const L=[],hide=o=>o.filter(q=>q.visible).map(q=>(q.visible=false,q)),env=()=>W.all.filter(o=>o!==W.trees&&o!==W.shrubs&&o!==W.grass).flatMap(o=>[o,o.userData.cull.lo].filter(Boolean)),base=()=>scene.children.filter(o=>o.isMesh&&!o.userData.cull&&o!==sky.dome);
  const T=[['all, 100%',0,()=>[]],['all, 77%',2,()=>[]],['all, 56%',4,()=>[]],['no shadows',0,()=>(off_.sh=1,[])],['no glow',0,()=>(post.lite=1,[])],['no plants',0,()=>hide([W.trees,W.shrubs,W.grass])],['no train',0,()=>hide([train])],['no objects',0,()=>hide(env())],['no ground',0,()=>hide(base())],['only sky',0,()=>(off_.sh=1,hide([W.trees,W.shrubs,W.grass,train,...env(),...base()]))]];
- ql.fixed=true;rep=3;for(const[n,q,f]of T){ql.i=q;const h=f();show([...L,n+' …'].join('\n'));for(let i=0;i<14;i++)await new Promise(requestAnimationFrame);const t=performance.now();for(let i=0;i<40;i++)await new Promise(requestAnimationFrame);L.push(n.padEnd(12)+((performance.now()-t)/120).toFixed(1)+' ms');for(const o of h)o.visible=true;off_.sh=0;post.lite=0}rep=1;ql.i=0;ql.fixed=false;ql.t=ql.n=ql.bad=0;cl.D=1e9;const r=stats();show([...L,Math.round(r.tris/1000)+'k triangles, '+r.calls+' draws',el.width+' x '+el.height].join('\n'))}
+ ql.fixed=true;rep=3;stats();draw(performance.now(),.016);const one=stats();stats();for(const[n,q,f]of T){ql.i=q;const h=f();show([...L,n+' …'].join('\n'));for(let i=0;i<14;i++)await new Promise(requestAnimationFrame);const t=performance.now();for(let i=0;i<40;i++)await new Promise(requestAnimationFrame);L.push(n.padEnd(12)+((performance.now()-t)/120).toFixed(1)+' ms');for(const o of h)o.visible=true;off_.sh=0;post.lite=0}rep=1;ql.i=0;ql.fixed=false;ql.t=ql.n=ql.bad=0;cl.D=1e9;stats();show([...L,Math.round(one.tris/3000)+'k triangles, '+Math.round(one.calls/3)+' draws',el.width+' x '+el.height].join('\n'))}
 let rep=1;
 const Y0=.29,mix=(a,b,k)=>a+(b-a)*k;let flr=0,fz=0,EYE=[0,2.95,.35];
 function platform(){const tall=cam.aspect<1;orb.k=1.5;orb.ta=tall?-.27:-.66;orb.te=.012;orb.tr=tall?10.6:11.2;orb.tf=train.userData.doorZ-(tall?1.6:1);orb.user=-1}

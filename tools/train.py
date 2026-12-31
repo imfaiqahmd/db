@@ -151,7 +151,7 @@ def car(K,cab,lamps):
                         if int(z)%2:IN+=[box(.75,.16,1.8,s*.9,f+.5,z+.4,.03,0xe6e2d8,SEAT),box(.75,.16,1.8,s*.9,f+1.35,z+.4,.03,0xe6e2d8,SEAT),box(.8,c-f,.04,s*.95,(c+f)/2,z-.7,.004,0x8a6a48,INT)]
                     else:
                         for x in(.44,.95):
-                            x=x*hw/1.45*s;IN+=[box(.45,.13,.46,x,f+.45,z,.035,K['seat'],SEAT),box(.45,.6,.12,x,f+.78,z-e*.23,.035,K['seat'],SEAT),box(.3,.2,.1,x,f+1.15,z-e*.24,.03,0xd9dde0,SEAT)]
+                            x=x*hw/1.45*s;IN+=[box(.45,.13,.46,x,f+.45,z,0,K['seat'],SEAT),box(.45,.6,.12,x,f+.78,z-e*.23,0,K['seat'],SEAT),box(.3,.2,.1,x,f+1.15,z-e*.24,0,0xd9dde0,SEAT)]
                         IN.append(box(.9*hw/1.45,.32,.36,s*.7*hw/1.45,f+.24,z,.01,0x53585f,INT))
                 z+=1.0
         for z,w in D:
@@ -222,9 +222,31 @@ def low(K,cab):
                 x=s*(lx[0]+(lx[1]-lx[0])*t);y=lx[2]+(lx[3]-lx[2])*t;r=S.run(np.float32([[x,y,L+2]]),np.float32([[0,0,-1]]),output=True)
                 if r['primID'][0]>=0:B.append(plate(rr(-.09,-.05,.18,.1,.04,1),(),c_,k).move(x,y,L+2-r['tfar'][0]+.01))
     return subdiv(join(B),6)
+def refine(m,near,L):
+    """split only the edges that pass close to an outline"""
+    m=weld(m)
+    for _ in range(7):
+        E=np.concatenate([m.I[:,[0,1]],m.I[:,[1,2]],m.I[:,[2,0]]]);l=np.linalg.norm(m.P[E[:,0]]-m.P[E[:,1]],axis=1);mid=(m.P[E[:,0]]+m.P[E[:,1]])/2;b=(l>L)&(near(mid)<l*.8+.02)
+        if not b.any():break
+        ed={};P=[];N=[];C=[];K_=[];n0=len(m.P)
+        for a,c in E[b]:
+            q=(min(a,c),max(a,c))
+            if q not in ed:
+                v=m.N[a]+m.N[c];ed[q]=n0+len(P);P.append((m.P[a]+m.P[c])/2);N.append(v/(np.linalg.norm(v)+1e-12));C.append(m.C[a]);K_.append(m.K[a])
+        I=[]
+        for t in m.I:
+            h=[ed.get((min(t[i],t[(i+1)%3]),max(t[i],t[(i+1)%3]))) for i in range(3)];k=sum(x is not None for x in h)
+            if k==0:I.append(tuple(t))
+            elif k==1:
+                i=[j for j in range(3) if h[j] is not None][0];I+=[(t[i],h[i],t[(i+2)%3]),(h[i],t[(i+1)%3],t[(i+2)%3])]
+            elif k==2:
+                i=[j for j in range(3) if h[j] is None][0];a,b_,c=t[i],t[(i+1)%3],t[(i+2)%3];p,q=h[(i+1)%3],h[(i+2)%3];I+=[(p,c,q),(a,b_,p),(a,p,q)]
+            else:I+=[(t[0],h[0],h[2]),(h[0],t[1],h[1]),(h[2],h[1],t[2]),(h[0],h[1],h[2])]
+        m=M(np.r_[m.P,P],np.r_[m.N,N],np.r_[m.C,C],np.r_[m.K,K_],I)
+    return m
 def sst(a,b,x):t=np.clip((x-a)/(b-a),0,1);return t*t*t*(t*(t*6-15)+10)
 def nose(K,sec,B,GL,IN,lamps,meta):
-    L,Lz,H,hw,sk=K['len'],K['nose'],K['H'],K['hw'],K['skirt'];sec=section(K,30);rings=[];z=L-Lz;hi=Lz>5;ex=2/2.15 if hi else 2/3.2;qs=sorted({round(v,5) for v in list(np.linspace(0,1,84 if hi else 40))+[1-max(math.cos((1-i/44)*pi/2),0)**ex for i in range(45)]})
+    L,Lz,H,hw,sk=K['len'],K['nose'],K['H'],K['hw'],K['skirt'];sec=section(K,8);rings=[];z=L-Lz;hi=Lz>5;ex=2/2.15 if hi else 2/3.2;qs=sorted({round(v,5) for v in list(np.linspace(0,1,30 if hi else 14))+[1-max(math.cos((1-i/20)*pi/2),0)**ex for i in range(21)]})
     for q0 in qs:
         u=1-math.acos(min(1,max(0,(1-q0)**(1/ex))))/(pi/2);ph=(1-u)*pi/2;rk=0
         if hi:q=1-max(math.cos(ph),0)**(2/2.15);sx=math.sin(ph)**(2/2.35);e=sst(.05,1.02,q);r=math.sqrt(1-(1-min(q/.1,1))**2);top=(.92+.5*r)*(1-e)+H*e;top=min(top+.42*math.sin(pi*min(q*1.02,1)),H);yb=sk+.12*(1-min(q/.2,1))
@@ -243,6 +265,10 @@ def nose(K,sec,B,GL,IN,lamps,meta):
     fy=3.02 if K['id']=='dd' else 2.66;fh=.95 if K['id']=='dd' else .84
     if hi:ws=lambda P:np.where(P[:,1]>1.9,rbx(P[:,0],zf(P)-3.45,.66+.36*np.clip((zf(P)-1.9)/2.6,0,1),1.35,.4),9.)
     else:ws=lambda P:np.where(zf(P)<1.62,rbx(P[:,0],P[:,1]-fy,hw*.9,fh,.24),9.)
+    lx=(.34,.92,1.24,1.44) if hi else (.68,1.06,1.36,1.42);lr=.1 if hi else .115
+    lf=lambda P:np.where(zf(P)<2.6,cap(np.abs(P[:,0]),P[:,1],(lx[0],lx[2]),(lx[1],lx[3]),lr),9.)
+    near=lambda P:np.minimum(np.minimum(np.abs(ws(P)),np.abs(ws(P)+.09)),np.abs(lf(P)) if not hi else np.minimum(np.abs(lf(P)),np.where(np.abs(P[:,0])>1.15,np.abs(rbx(zf(P)-6.0,P[:,1]-2.45,.5,.27,.13)),9.)))
+    m=refine(m,near,.075)
     m,g,seg=clip(m,ws);ctr=g.P.mean(0)
     # black surround, then the pane set into it
     fr,pane,s2=clip(g,(lambda P:ws(P)+.09));fr.P-=fr.N*.006;fr.paint(0x060709,GLOSS);B+=[m,fr,gasket(seg,.02,ctr),gasket([(p-n0*.006,q-n1*.006,n0,n1) for p,q,n0,n1 in s2],.05,ctr)];pane.P-=pane.N*.016;pane.paint(0xffffff,GLASS);GL.append(pane)
