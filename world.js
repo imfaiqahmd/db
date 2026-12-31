@@ -14,7 +14,7 @@ void main(){vec3 p=position.xyz*uPS.w+uPS.xyz,n=normalize(aN.xyz);vK=int(aN.w+.5
  vec3 o=iP.xyz;float on=1.;
  if(uM.x>0.){float q=iP.z-uD,k=floor(q/uM.x+.5),lap=mod(k,${WORLD}./uM.x),r=h2(vec2(lap,iR.w*913.));o.z=q-k*uM.x;
   if(uM.z>0.){on=step(r,uM.z==1.?uTown*iR.z:uM.z==2.?(1.-uTown*.8)*iR.z:iR.z);float g=land(vec3(o.x,0.,o.z));o.y+=g;on*=1.-wat(o);on*=step(.5,clear_(o,uM.x==1440.?6.:9.));on*=1.-step(abs(o.z-uSta.x),uSta.y+14.)*step(.5,uSta.z)*step(abs(o.x-2.),26.);}
-  if(uM.z<0.){on=1.-(uM.z==-3.?step(.5,uSta.z)*step(uSta.z,1.5):step(.5,uSta.z))*step(abs(o.z-uSta.x),uSta.y+3.)*step(o.x,uM.z<-1.5?99.:-1.);}
+  if(uM.z<0.){on=1.-(uM.z==-3.?step(.5,uSta.z)*step(uSta.z,1.5):step(.5,uSta.z))*step(abs(o.z-uSta.x),uSta.y+(uSta.z==1.?27.:12.))*step(o.x,uM.z<-1.5?99.:-1.);}
  }
  vec3 w=o+p+uG.xyz;if(uM.w>0.&&iR.z!=0.)w.x+=sign(iR.y)*(iR.z>9.?0.:.088*min(1.,uDoor*5.));
  if(on<.5)w=vec3(0.,-90.,0.);vW=w;vN=n;gl_Position=proj(w);if(on<.5)gl_Position=vec4(2.,2.,2.,1.);}`;
@@ -81,7 +81,7 @@ function ground(){const X=[-900,-620,-420,-300,-220,-165,-125,-96,-74,-58,-46,-3
   float rows=.5+.5*sin((t>.5?vW.x:vW.x*.96+s*.25)*3.9),rk=smoothstep(130.,40.,distance(vW,cameraPosition));vec3 fi=lawn;
   if(t<.26)fi=mix(so*vec3(.27,.2,.15),so*vec3(.15,.11,.085),rows*rk*.8);else if(t<.5)fi=mix(lawn*vec3(.6,.95,.45),so*vec3(.3,.23,.16),.18+.45*(1.-rows)*rk);else if(t<.62)fi=dr.ggg*vec3(.78,.62,.34)*(.75+.3*rows*rk);
   vec3 al=mix(lawn,fi,e);al*=.8+.4*big;float bare=smoothstep(7.4,4.6,a-1.6+fine*2.6)*.8;al=mix(al,so*vec3(.33,.26,.2),bare);float gv=smoothstep(8.4,7.,a+fine*1.4-.4);al=mix(al,textureGrad(uMat,vec3(g*.62,2.),ex*1.5,ey*1.5).rgb*vec3(.5,.46,.41),gv);
-  if(uTown>.02){float tn=uTown*smoothstep(13.,20.,a);vec3 as=texture(uMat,vec3(g*.3,8.)).rgb*vec3(.34,.345,.36);float rd=max(smoothstep(4.2,3.8,abs(abs(vW.x-2.2)-30.)),smoothstep(3.6,3.2,abs(mod(s,90.)-45.)));al=mix(al,as,tn*rd);}
+  if(uTown>.02){float tn=uTown*smoothstep(13.,20.,a);vec3 as=texture(uMat,vec3(g*.3,8.)).rgb*vec3(.25,.25,.255);float rd=max(smoothstep(4.2,3.8,abs(abs(vW.x-2.2)-30.)),smoothstep(3.6,3.2,abs(mod(s,90.)-45.)));al=mix(al,as,tn*rd);}
   float hl=hall(vW);if(hl>0.)al=mix(al,textureGrad(uMat,vec3(g*.62,2.),ex*1.5,ey*1.5).rgb*vec3(.42,.39,.35),hl);
   vec3 n=normalize(vN);vec2 b=(nr.rg*2.-1.)*(1.-mo*.4)*.8;Srf q;q.p=vW;q.v=normalize(cameraPosition-vW);q.n=normalize(n+vec3(b.x,0.,-b.y));q.al=al;q.ro=.95;q.me=0.;q.ao=.8+.2*mid;q.em=vec3(0.);q.coat=0.;q.dull=.8;weather(q,.35);put(fog(shade(q),vW),1.);}`,{side:THREE.DoubleSide});
  const o=new THREE.Mesh(g,M);o.frustumCulled=false;o.matrixAutoUpdate=false;return o}
